@@ -95,7 +95,7 @@ const NO_PERSONA = new Set([
 ]);
 
 /* Frases hechas en mayúscula que el buscador de nombres confunde con personas. */
-const FALSOS_NOMBRES = /^(alfombra roja|medio ambiente|a[ñn]o nuevo|semana santa|fiestas patrias|copa am[ée]rica|copa libertadores|gran premio|primera dama|casa blanca|casa rosada|corte suprema|tercera edad|salud mental|redes sociales|inteligencia artificial|caja negra|punto final|tiempo real|[úu]ltima hora|buenos aires|nueva york|los [áa]ngeles|estados unidos|reino unido|am[ée]rica latina|sudam[ée]rica|latinoam[ée]rica|medio oriente|mar caribe|gran santiago|regi[óo]n metropolitana)$/i;
+const FALSOS_NOMBRES = /^(alfombra roja|medio ambiente|a[ñn]o nuevo|semana santa|fiestas patrias|copa am[ée]rica|copa libertadores|gran premio|primera dama|casa blanca|casa rosada|corte suprema|tercera edad|salud mental|redes sociales|inteligencia artificial|caja negra|punto final|tiempo real|[úu]ltima hora|buenos aires|nueva york|los [áa]ngeles|estados unidos|reino unido|am[ée]rica latina|sudam[ée]rica|latinoam[ée]rica|medio oriente|mar caribe|gran santiago|regi[óo]n metropolitana|colo colo|universidad de chile|universidad cat[óo]lica|santiago wanderers|deportes iquique|deportes antofagasta|deportes temuco|deportes la serena|uni[óo]n espa[ñn]ola|uni[óo]n la calera|audax italiano|palestino|everton|cobreloa|cobresal|[ñn]ublense|huachipato|magallanes|coquimbo unido|o'?higgins|curic[óo] unido|la roja|real madrid|boca juniors|river plate)$/i;
 
 const CONECTORES = new Set(['de', 'del', 'la', 'las', 'los', 'da', 'di', 'van', 'von']);
 
@@ -106,7 +106,48 @@ const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuan
 
 /* Si la secuencia capitalizada empieza por una de estas, es una institución,
    un lugar o un cargo, no una persona. */
-const PREFIJO_NO_PERSONA = /^(?:(?:el|la|los|las|del|de la)\s+)?(caso|casos|ex|exesposa|expareja|expolola|expololo|pirata|banda|clan|c[áa]rtel|puente|viaducto|t[úu]nel|autopista|ruta|carretera|embalse|central|planta|terminal|estadio|aeropuerto|c[áa]mara|sala|pleno|comisi[óo]n|bancada|mesa|directorio|consorcio|holding|sociedad|fundo|predio|edificio|torre|mall|strip|hospital|cesfam|liceo|jard[íi]n|presidente|presidenta|vicepresident\w+|director\w*|gerente|alcalde|alcaldesa|diputad[oa]|senador\w*|concejal\w*|gobernador\w*|delegad[oa]|juez|jueza|abogad[oa]|doctor\w*|profesor\w*|periodista|animador\w*|conductor\w*|panelista|cantante|actriz|actor|modelo|hij[oa]|madre|padre|herman[oa]|espos[oa]|viud[oa]|pareja|amig[oa]|vecin[oa]|testigo|v[íi]ctima|informe|tema|asamblea|previsi[óo]n|obras|cuenta|balance|acta|oficio|resoluci[óo]n|decreto|sumario|querella|denuncia|citaci[óo]n|audiencia|formalizaci[óo]n|licitaci[óo]n|contrato|convenio|futures|liga|serie|torneo|final|semifinal|partido|jornada|fecha|ronda|grupo|contaminaci[óo]n|emergencia|alerta|crisis|operativo|incendio|accidente|terremoto|sismo|aluvi[óo]n|derrame|brote|desalojo|allanamiento|portonazo|encerrona|balacera|bronces|seremi|seremía|serem[íi]a|ministerio|ministra|ministro|servicio|gobierno|consejo|tribunal|juzgado|corte|fiscal[íi]a|contralor[íi]a|comisi[óo]n|direcci[óo]n|secretar[íi]a|subsecretar[íi]a|instituto|universidad|hospital|cl[íi]nica|municipalidad|municipio|intendencia|delegaci[óo]n|superintendencia|norma|ley|plan|programa|proyecto|premio|festival|copa|torneo|liga|club|empresa|sociedad|banco|grupo|canal|radio|diario|revista|portal|agencia|polic[íi]a|carabineros|ej[ée]rcito|armada|congreso|senado|c[áa]mara|partido|movimiento|fundaci[óo]n|corporaci[óo]n|centro|colegio|liceo|escuela|anglo|codelco|metro|aeropuerto|estadio|teatro|museo|parque|plaza|avenida|calle|regi[óo]n|provincia|comuna|ciudad|puerto|san|santa|santo|cerro|r[íi]o|lago|valle|villa|poblaci[óo]n|selecci[óo]n|equipo|roja|federaci[óo]n|asociaci[óo]n|sindicato|comit[ée]|junta|mesa|unidad|brigada)\b/i;
+const PREFIJO_NO_PERSONA = /^(?:(?:el|la|lo|los|las|del|de la|de los)\s+)?(caso|casos|ex|exesposa|expareja|expolola|expololo|pirata|banda|clan|c[áa]rtel|puente|viaducto|t[úu]nel|autopista|ruta|carretera|embalse|central|planta|terminal|estadio|aeropuerto|c[áa]mara|sala|pleno|comisi[óo]n|bancada|mesa|directorio|consorcio|holding|sociedad|fundo|predio|edificio|torre|mall|strip|hospital|cesfam|liceo|jard[íi]n|penal|penitenciar\w*|c[áa]rcel|recinto|comisar[íi]a|cuartel|reten|ret[ée]n|presidente|presidenta|vicepresident\w+|director\w*|gerente|alcalde|alcaldesa|diputad[oa]|senador\w*|concejal\w*|gobernador\w*|delegad[oa]|juez|jueza|abogad[oa]|doctor\w*|profesor\w*|periodista|animador\w*|conductor\w*|panelista|cantante|actriz|actor|modelo|hij[oa]|madre|padre|herman[oa]|espos[oa]|viud[oa]|pareja|amig[oa]|vecin[oa]|testigo|v[íi]ctima|informes?|tema|asamblea|aguas|tranque|relaves|formulario|playa|balneario|caleta|quebrada|estero|canal|bocatoma|vertedero|relleno|planta|faena|piscina|cancha|gimnasio|previsi[óo]n|obras|cuenta|balance|acta|oficio|resoluci[óo]n|decreto|sumario|querella|denuncia|citaci[óo]n|audiencia|formalizaci[óo]n|licitaci[óo]n|contrato|convenio|futures|liga|serie|torneo|final|semifinal|partido|jornada|fecha|ronda|grupo|contaminaci[óo]n|emergencia|alerta|crisis|operativo|incendio|accidente|terremoto|sismo|aluvi[óo]n|derrame|brote|desalojo|allanamiento|portonazo|encerrona|balacera|bronces|seremi|seremía|serem[íi]a|ministerio|ministra|ministro|servicio|gobierno|consejo|tribunal|juzgado|corte|fiscal[íi]a|contralor[íi]a|comisi[óo]n|direcci[óo]n|secretar[íi]a|subsecretar[íi]a|instituto|universidad|hospital|cl[íi]nica|municipalidad|municipio|intendencia|delegaci[óo]n|superintendencia|norma|ley|plan|programa|proyecto|premio|festival|copa|torneo|liga|club|empresa|sociedad|banco|grupo|canal|radio|diario|revista|portal|agencia|polic[íi]a|carabineros|ej[ée]rcito|armada|congreso|senado|c[áa]mara|partido|movimiento|fundaci[óo]n|corporaci[óo]n|centro|colegio|liceo|escuela|anglo|codelco|metro|aeropuerto|estadio|teatro|museo|parque|plaza|avenida|calle|regi[óo]n|provincia|comuna|ciudad|puerto|san|santa|santo|cerro|r[íi]o|lago|valle|villa|poblaci[óo]n|selecci[óo]n|equipo|roja|federaci[óo]n|asociaci[óo]n|sindicato|comit[ée]|junta|mesa|unidad|brigada)\b/i;
+
+/**
+ * Sustantivos abstractos disfrazados de nombre.
+ *
+ * En un titular todo va capitalizado, así que "Sustentabilidad de Codelco
+ * Andina" y "Rehabilitación del Consumo de Drogas" entraban al mapa como
+ * personas: la estructura es idéntica a la de un apellido con partícula
+ * ("Miguel de la Fuente"). Lo que los delata es la primera palabra: ningún
+ * nombre de pila termina en -ción, -dad o -miento.
+ */
+const SUFIJO_ABSTRACTO = /^\w+(?:ci[óo]n|si[óo]n|dad|tad|miento|anza|encia|ancia|ismo|ura|eza|aje|er[íi]a|azgo)$/i;
+
+/* Salvo estos, que sí son nombres de pila. */
+const NOMBRES_PILA = new Set([
+  'soledad', 'asunción', 'asuncion', 'concepción', 'concepcion', 'encarnación',
+  'encarnacion', 'inmaculada', 'candelaria', 'milagros', 'dolores', 'mercedes',
+  'remedios', 'caridad', 'trinidad', 'natividad', 'libertad', 'esperanza',
+  'alianza', 'constanza', 'ventura', 'aurora', 'laura', 'ternura',
+]);
+
+/**
+ * Palabras que nunca aparecen dentro del nombre de una persona, vayan donde
+ * vayan: "Advertencias del Banco Central" no lo delata su primera palabra,
+ * sino "Banco".
+ */
+const NUNCA_EN_NOMBRE = new Set([
+  'banco', 'ministerio', 'municipalidad', 'fiscalia', 'superintendencia',
+  'contraloria', 'subsecretaria', 'seremi', 'codelco', 'enap', 'sernac',
+  'sename', 'serviu', 'premier', 'league', 'liga', 'federacion', 'asociacion',
+  'sindicato', 'corporacion', 'fundacion', 'consorcio', 'holding', 'spa',
+  'ltda', 'limitada', 'sociedad', 'instituto', 'universidad', 'hospital',
+  'clinica', 'estadio', 'aeropuerto', 'tribunal', 'juzgado', 'congreso',
+  'senado', 'camara', 'gobierno', 'metropolitano', 'nacional', 'regional',
+]);
+
+/** ¿La primera palabra es un sustantivo común en vez de un nombre? */
+function arrancaEnSustantivo(nombre) {
+  const primera = String(nombre).trim().split(/[ \u00a0]+/)[0] || '';
+  if (NOMBRES_PILA.has(primera.toLowerCase())) return false;
+  return SUFIJO_ABSTRACTO.test(primera);
+}
 
 /* Topónimos chilenos frecuentes que vienen en dos palabras. */
 const LUGARES = /^(viña del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata|p[ée]rez caldera|farellones|el colorado|la parva|valle nevado|portillo|cajon del maipo|caj[óo]n del maipo)$/i;
@@ -132,7 +173,9 @@ export function extractPeople(text = '', { min = 2 } = {}) {
   const src = soltarApodos(clean(text));
   const counts = new Map();
   // Sin "y" entre partes: "Marcelo y Camila" son dos personas, no una.
-  const rx = /\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})((?:[ \u00a0]+(?:de|del|la|las|los|da|di|van|von)[ \u00a0]+|[ \u00a0]+)[A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})+/g;
+  // La partícula puede ser de más de una palabra ("Miguel de la Fuente"):
+  // con una sola, ese apellido no se reconocía y la persona faltaba del mapa.
+  const rx = /\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})((?:(?:[ \u00a0]+(?:de|del|la|las|los|da|di|van|von)){1,2})?[ \u00a0]+[A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})+/g;
 
   for (const m of src.matchAll(rx)) {
     // Los apodos entre comillas ("Gallina") dejan restos pegados al apellido.
@@ -147,6 +190,8 @@ export function extractPeople(text = '', { min = 2 } = {}) {
     if (capital.length < min) continue;
     if (capital.some((p) => NO_PERSONA.has(fold(p)))) continue;
     if (PREFIJO_NO_PERSONA.test(raw)) continue;
+    if (arrancaEnSustantivo(raw)) continue;
+    if (capital.some((w) => NUNCA_EN_NOMBRE.has(fold(w)))) continue;
     if (LUGARES.test(fold(raw)) || LUGARES.test(fold(raw).split(/\s+de\s+/)[0])) continue;
     // Ninguna de las dos palabras puede ser un encabezado de sección.
     if (raw.split(/\s+/).some((w) => ENCABEZADOS.test(w))) continue;
@@ -269,7 +314,7 @@ function soltarArranque(raw = '') {
   return ARRANQUES.test(parts[0]) ? parts.slice(1).join(' ') : raw;
 }
 
-const ARRANQUES = /^(felicidades|felicitaciones|felicito|felicitamos|bravo|gracias|saludos|besos|abrazos|vamos|viva|ojal[áa]|perd[óo]n|chao|hola|adi[óo]s|querid[oa]|estimad[oa]|amiga|amigo|reina|linda|lindo|grande|crack|bienvenid[oa]|feliz|felices)$/i;
+const ARRANQUES = /^(felicidades|felicitaciones|felicito|felicitamos|bravo|gracias|saludos|besos|abrazos|vamos|viva|ojal[áa]|perd[óo]n|chao|hola|adi[óo]s|querid[oa]|estimad[oa]|amiga|amigo|reina|linda|lindo|grande|crack|bienvenid[oa]|feliz|felices|mir[áa]|mira|revisa|conoce|descubre|ent[ée]rate|ch[ée]quea|lee|vean|ojo|atenci[óo]n|urgente|video|fotos?|im[áa]genes)$/i;
 
 /**
  * Encabezados de sección. Los medios de verificación los usan como estructura

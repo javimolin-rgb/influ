@@ -226,6 +226,39 @@ de López, Gutiérrez precisó…" casa a X con López, no con Gutiérrez.
 
 ---
 
+## Qué nombres entran al mapa
+
+El mapa es tan bueno como los nombres que detecta, y en un titular **todo va
+capitalizado**, así que "Sustentabilidad de Codelco Andina" tiene la misma
+forma que "Miguel de la Fuente". Las reglas que separan una cosa de la otra:
+
+| Regla | Qué descarta |
+|---|---|
+| Sufijo abstracto en la primera palabra | -ción, -dad, -miento, -anza… («Rehabilitación del Consumo de Drogas») |
+| Sustantivo común al inicio | aguas, tranque, playa, formulario, penal, cárcel… |
+| Palabra que nunca va en un nombre | banco, ministerio, premier, league, universidad… en *cualquier* posición |
+| Club deportivo | Colo Colo, Universidad de Chile, Audax Italiano… |
+| Verbo imperativo de titular | «Mirá la Premier League», «Revisa cuál fue…» |
+
+Con una lista de excepciones para los nombres de pila que sí terminan en esos
+sufijos: Soledad, Esperanza, Trinidad, Constanza, Asunción, Libertad…
+
+Los apellidos con partícula de dos palabras («Miguel de la Fuente», «Juan de
+la Cruz») se reconocen desde ahora: antes la expresión admitía una sola
+partícula y esas personas faltaban del mapa por completo.
+
+## Cómo leer el mapa
+
+- **La forma** dice qué es: círculo persona, cuadrado programa o canal, rombo
+  institución.
+- **El color del punto** dice de qué área viene la persona.
+- **El color de la línea** dice de qué se conocen; la línea punteada marca lo
+  presunto.
+- Se dibujan los **60 nombres más conectados**; abajo dice cuántos quedaron
+  fuera, porque callarlo haría creer que el mapa está completo.
+- «Solo los que dicen algo» esconde los vínculos de «aparecen juntos», que son
+  casi seis de cada diez.
+
 ## El estudio: escribir y grabar
 
 El guion **no es un bloque de texto, es una secuencia con tiempos**. En un

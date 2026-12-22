@@ -14,6 +14,13 @@ import { layout, vecinos, egoNet } from '../analysis/graph.js';
 import { VINCULOS, vinculo, frasearVinculo, ESTADOS } from '../analysis/relations.js';
 import { relativeLabel } from '../analysis/dates.js';
 
+/* El color del círculo dice de qué área es la persona. */
+const AREAS_MAPA = {
+  famosos: 'Famosos y redes', realities: 'Realities', tv: 'TV y rating',
+  musica: 'Música', judicial: 'Judicial', actualidad: 'Actualidad',
+  internacional: 'Internacional',
+};
+
 const TIPO_NODO = {
   persona: { label: 'Persona', forma: 'circulo' },
   programa: { label: 'Programa', forma: 'cuadrado' },
@@ -49,6 +56,12 @@ export function renderMapa(root) {
     class: 'red-svg', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet',
     role: 'img', 'aria-label': `Mapa de ${puestos.length} nombres y ${filtrado.edges.length} vínculos`,
   });
+
+  // Callar que faltan cien nombres haría creer que el mapa está completo.
+  const aviso = filtrado.ocultos
+    ? h('p', { class: 'red-aviso' },
+        `Se muestran los ${filtrado.nodes.length} nombres más conectados. Quedan ${filtrado.ocultos} fuera: busca uno por nombre o sube la fuerza mínima para despejar.`)
+    : null;
 
   const capaLineas = svg('g', { class: 'red-lineas' });
   const capaNodos = svg('g', { class: 'red-nodos' });
@@ -122,7 +135,7 @@ export function renderMapa(root) {
     cabecera(),
     controles(g, () => renderMapa(root)),
     h('div', { class: 'red-layout' },
-      h('div', { class: 'red-lienzo card' }, lienzo, leyenda()),
+      h('div', { class: 'red-lienzo card' }, lienzo, aviso, leyenda(filtrado)),
       panel(g, root)));
 }
 
@@ -145,7 +158,10 @@ function filtrar(g, v) {
   if (v.foco) base = egoNet(g, v.foco, v.saltos);
 
   let edges = base.edges.filter((e) => e.weight >= v.minPeso);
-  if (v.tipo !== 'todos') edges = edges.filter((e) => e.type === v.tipo || (v.tipo === 'familia' && e.type === 'familia_vaga'));
+  // Casi seis de cada diez vínculos son solo "aparecen juntos", que no dice
+  // nada: con esto se ven únicamente los que explican de qué se conocen.
+  if (v.tipo === 'significan') edges = edges.filter((e) => e.type !== 'mencion' && e.type !== 'lista');
+  else if (v.tipo !== 'todos') edges = edges.filter((e) => e.type === v.tipo || (v.tipo === 'familia' && e.type === 'familia_vaga'));
   if (v.estado && v.estado !== 'todos') edges = edges.filter((e) => (e.estado || 'confirmado') === v.estado);
 
   const vivos = new Set(edges.flatMap((e) => [e.a, e.b]));
@@ -153,14 +169,59 @@ function filtrar(g, v) {
   let nodes = base.nodes.filter((n) => vivos.has(n.key));
 
   // Un mapa con 200 nombres no se lee: se queda con los más conectados.
+  // buildGraph ya los entrega ordenados por grado.
   const TOPE = v.foco ? 70 : 60;
+  let ocultos = 0;
   if (nodes.length > TOPE) {
     const quedan = new Set(nodes.slice(0, TOPE).map((n) => n.key));
     if (v.foco) quedan.add(v.foco);
+    ocultos = nodes.length - quedan.size;
     nodes = nodes.filter((n) => quedan.has(n.key));
     edges = edges.filter((e) => quedan.has(e.a) && quedan.has(e.b));
+
+    // El corte quita aristas después de elegir los nodos, así que algunos se
+    // quedaban sin ninguna: doce puntos sueltos flotando sin explicación.
+    const unidos = new Set(edges.flatMap((e) => [e.a, e.b]));
+    if (v.foco) unidos.add(v.foco);
+    const antes = nodes.length;
+    nodes = nodes.filter((n) => unidos.has(n.key));
+    ocultos += antes - nodes.length;
   }
-  return { nodes, edges };
+  return { nodes, edges, ocultos };
+}
+
+/* ── buscador ──────────────────────────────────────────────────── */
+
+/** Los nombres que calzan, los más conectados primero. */
+function sugerencias(g, q) {
+  const t = String(q || '').trim().toLowerCase();
+  if (t.length < 2) return [];
+  const norm = (x) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const n = norm(t);
+  return g.nodes
+    .filter((x) => norm(x.name).includes(n))
+    .sort((a, b) => Number(norm(b.name).startsWith(n)) - Number(norm(a.name).startsWith(n)) || b.grado - a.grado)
+    .slice(0, 6);
+}
+
+/** Centra el mapa en un nombre y deja el campo con ese nombre escrito. */
+function elegir(key, redibujar) {
+  vista.foco = key;
+  vista.q = '';
+  redibujar();
+}
+
+/** Dibuja la lista de propuestas sin volver a montar la vista entera. */
+function pintarSugerencias(g, redibujar) {
+  const caja = $('.red-controles .sug');
+  if (!caja) return;
+  caja.textContent = '';
+  for (const n of sugerencias(g, vista.q)) {
+    caja.appendChild(h('button', {
+      class: 'sug-it', type: 'button',
+      onclick: () => elegir(n.key, redibujar),
+    }, n.name, h('span', { class: 'sug-n' }, `${n.grado} vínculo${n.grado === 1 ? '' : 's'}`)));
+  }
 }
 
 /* ── piezas ────────────────────────────────────────────────────── */
@@ -174,25 +235,36 @@ function cabecera() {
 }
 
 function controles(g, redibujar) {
-  const tipos = [['todos', 'Todos los vínculos'], ...VINCULOS.map((v) => [v.id, v.label])];
   const usados = new Set(g.edges.map((e) => e.type));
+  const hayVagos = g.edges.some((e) => e.type === 'mencion' || e.type === 'lista');
+  const tipos = [
+    ['todos', 'Todos los vínculos'],
+    ...(hayVagos ? [['significan', 'Solo los que dicen algo']] : []),
+    ...VINCULOS.map((v) => [v.id, vinculo(v.id).label]),
+  ];
 
   return h('div', { class: 'red-controles' },
-    h('label', { class: 'campo' },
+    // El buscador saltaba al primer parecido en cuanto había tres letras y
+    // redibujaba, lo que borraba el campo: al teclear "Pamela" quedaba "ela".
+    // Ahora propone y la elección es de ella.
+    h('label', { class: 'campo campo-buscar' },
       h('span', { class: 'campo-etq' }, 'Buscar nombre'),
       h('input', {
-        type: 'search', placeholder: 'Pamela, Canal 13…', class: 'input', value: '',
-        oninput: (e) => {
-          const q = e.target.value.trim().toLowerCase();
-          if (q.length < 3) return;
-          const hit = g.nodes.find((n) => n.name.toLowerCase().includes(q));
-          if (hit && hit.key !== vista.foco) { vista.foco = hit.key; redibujar(); setTimeout(() => $('.red-controles input[type=search]')?.focus(), 30); }
+        type: 'search', placeholder: 'Pamela, Canal 13…', class: 'input',
+        value: vista.q || '', autocomplete: 'off',
+        oninput: (e) => { vista.q = e.target.value; pintarSugerencias(g, redibujar); },
+        onkeydown: (e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          const hit = sugerencias(g, vista.q)[0];
+          if (hit) elegir(hit.key, redibujar);
         },
-      })),
+      }),
+      h('div', { class: 'sug' })),
     h('label', { class: 'campo' },
       h('span', { class: 'campo-etq' }, 'Tipo de vínculo'),
       h('select', { class: 'input', onchange: (e) => { vista.tipo = e.target.value; redibujar(); } },
-        tipos.filter(([id]) => id === 'todos' || usados.has(id)).map(([id, label]) =>
+        tipos.filter(([id]) => id === 'todos' || id === 'significan' || usados.has(id)).map(([id, label]) =>
           h('option', { value: id, selected: vista.tipo === id }, label)))),
     h('label', { class: 'campo' },
       h('span', { class: 'campo-etq' }, `Fuerza mínima: ${vista.minPeso}`),
@@ -213,15 +285,37 @@ function controles(g, redibujar) {
     vista.foco && h('button', { class: 'btn', onclick: () => { vista.foco = null; redibujar(); } }, icon('x'), 'Ver todo el mapa'));
 }
 
-function leyenda() {
+/**
+ * La leyenda explica lo que está en pantalla, no el catálogo entero.
+ *
+ * Antes listaba los once tipos de vínculo aunque el mapa dibujara cuatro, y
+ * "Familia" salía dos veces, porque familia y familia_vaga comparten etiqueta.
+ */
+function leyenda(dibujado) {
+  const tipos = new Set(dibujado.edges.map((e) => e.type));
+  const formas = new Set(dibujado.nodes.map((n) => n.type));
+  const hayPresunto = dibujado.edges.some((e) => (e.estado || 'confirmado') === 'presunto');
+  const areas = new Set(dibujado.nodes.filter((n) => n.type === 'persona').map((n) => n.area).filter(Boolean));
+
+  const vistos = new Set();
+  const lineas = VINCULOS
+    .filter((v) => v.id !== 'mencion' && tipos.has(v.id))
+    .filter((v) => { const l = vinculo(v.id).label; if (vistos.has(l)) return false; vistos.add(l); return true; })
+    .map((v) => h('span', { class: 'ley' }, h('i', { class: `ley-linea v-${v.color}` }), vinculo(v.id).label));
+
   return h('div', { class: 'red-leyenda' },
-    VINCULOS.filter((v) => v.id !== 'mencion').map((v) =>
-      h('span', { class: 'ley' }, h('i', { class: `ley-linea v-${v.color}` }), v.label)),
-    h('span', { class: 'ley' }, h('i', { class: 'ley-linea v-gris' }), 'Aparecen juntos'),
-    h('span', { class: 'ley sep' }, h('i', { class: 'ley-linea v-gris e-presunto' }), 'Presunto'),
-    h('span', { class: 'ley sep' }, h('i', { class: 'ley-forma f-circulo' }), 'Persona'),
-    h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-cuadrado' }), 'Programa o canal'),
-    h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-rombo' }), 'Institución'));
+    lineas,
+    tipos.has('mencion') ? h('span', { class: 'ley' }, h('i', { class: 'ley-linea v-gris' }), 'Aparecen juntos') : null,
+    hayPresunto ? h('span', { class: 'ley sep' }, h('i', { class: 'ley-linea v-gris e-presunto' }), 'Presunto') : null,
+    formas.has('persona') ? h('span', { class: 'ley sep' }, h('i', { class: 'ley-forma f-circulo' }), 'Persona') : null,
+    (formas.has('programa') || formas.has('canal')) ? h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-cuadrado' }), 'Programa o canal') : null,
+    formas.has('institucion') ? h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-rombo' }), 'Institución') : null,
+
+    // El color del círculo venía sin explicar: había puntos violetas, verdes
+    // y naranjos en un mapa cuya leyenda solo decía "Persona".
+    areas.size ? h('span', { class: 'ley-sep-txt' }, 'Color del punto:') : null,
+    [...areas].map((a) => h('span', { class: 'ley' },
+      h('i', { class: `ley-punto a-${a}` }), AREAS_MAPA[a] || a)));
 }
 
 function panel(g, root) {
