@@ -321,6 +321,28 @@ historia momento a momento.
 En toda la plataforma un tramo de una historia se llama **momento**, no
 capítulo. Antes cada vista usaba una palabra distinta.
 
+## Las fuentes y su estado
+
+La tabla no dice solo si el feed respondió: eso no basta para saber si un
+medio sirve. Distingue cuatro cosas que antes se pintaban igual:
+
+| Estado | Qué significa |
+|---|---|
+| **N notas** | Trajo notas en la última recolección. |
+| **Nada en 48 h** | El feed contesta bien, pero no tiene nada reciente. Casi siempre es que el medio dejó de publicar. |
+| **Falló esta vez** | Un tropiezo de red. Se arregla solo en la corrida siguiente. |
+| **Falla hace N corridas** | Caído de verdad. |
+
+La diferencia entre las dos últimas necesita memoria entre corridas, así que
+cada recolección arrastra del archivo anterior cuándo fue la última vez que
+la fuente trajo algo.
+
+Dos datos más por fila: **hace cuánto publicó lo más nuevo** —una fuente
+puede responder perfecto y llevar meses muerta— y **cuántas de sus notas
+llegaron al Radar**, que es menos de las que ofrece: se van las repetidas
+entre medios, las columnas de opinión y las que no caben en el tope de 220
+notas más recientes entre todas las fuentes.
+
 ## El calendario
 
 Es el único sitio donde los datos son **tuyos y no se recalculan**: lo que

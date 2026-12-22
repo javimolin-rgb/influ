@@ -225,7 +225,19 @@ async function main() {
   if (!existsSync(DATA)) await mkdir(DATA, { recursive: true });
   await writeFile(resolve(DATA, 'feed.json'), JSON.stringify(feed), 'utf8');
   await writeFile(resolve(DATA, 'red.json'), JSON.stringify(red), 'utf8');
-  await writeFile(resolve(DATA, 'status.json'), JSON.stringify({ generated: feed.generated, tookMs: feed.tookMs, sources: status }, null, 2), 'utf8');
+  // Memoria entre corridas: sin ella, un tropiezo de red se lee igual que un
+  // medio muerto. Se arrastra cuándo fue la última vez que cada fuente trajo
+  // algo, para poder distinguirlos en la tabla de Fuentes.
+  let previo = [];
+  try { previo = JSON.parse(await readFile(resolve(DATA, 'status.json'), 'utf8')).sources || []; } catch { /* primera corrida */ }
+  const antes = Object.fromEntries(previo.map((s) => [s.id, s]));
+  for (const s of status) {
+    const p = antes[s.id] || {};
+    s.lastOk = s.count > 0 ? feed.generated : (p.lastOk || null);
+    s.fallosSeguidos = s.count > 0 ? 0 : (p.fallosSeguidos || 0) + 1;
+  }
+
+  await writeFile(resolve(DATA, 'status.json'), JSON.stringify({ generated: feed.generated, tookMs: feed.tookMs, ventanaH: opt.maxAgeH, tope: opt.limit, sources: status }, null, 2), 'utf8');
 
   log(`\n✓ data/feed.json  (${(JSON.stringify(feed).length / 1024).toFixed(0)} KB)`);
   log(`✓ data/red.json   (${(JSON.stringify(red).length / 1024).toFixed(0)} KB)  en ${((Date.now() - t0) / 1000).toFixed(1)}s\n`);

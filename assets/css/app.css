@@ -234,7 +234,7 @@ textarea.ta:focus { border-color: var(--cyan); }
 }
 
 /* ── RADAR ────────────────────────────────────────────────── */
-.radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: var(--s-4); }
+.radar-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr)); gap: var(--s-4); }
 
 .case {
   display: flex; flex-direction: column;
@@ -378,7 +378,7 @@ textarea.ta:focus { border-color: var(--cyan); }
 .out-body { padding: var(--s-4); }
 
 /* flashcards */
-.fc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px,1fr)); gap: var(--s-3); }
+.fc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: var(--s-3); }
 .fc {
   background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r-md);
   padding: var(--s-4); cursor: pointer; min-height: 116px;
@@ -1176,3 +1176,15 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   .cal-day .cal-ev { font-size: var(--fs-2xs); padding: 0 3px; }
   .cal-title { font-size: var(--fs-md); }
 }
+
+/* Fuentes: el estado de cada medio se ve en la fila, no solo en la etiqueta. */
+.fuentes-resumen { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; margin-bottom: 20px; }
+.fuentes-resumen .m { color: var(--txt-3); font-size: var(--fs-sm); }
+.src-table tr[data-salud="caida"] .src-name,
+.src-table tr[data-salud="callada"] .src-name { opacity: .62; }
+.src-table tr[data-salud="caida"] { background: color-mix(in oklab, var(--v-coral) 5%, transparent); }
+.src-table tr[data-salud="callada"] { background: color-mix(in oklab, var(--v-ambar) 5%, transparent); }
+
+/* La tabla de fuentes es ancha a propósito: se desplaza dentro de su tarjeta
+   en vez de estirar la página. Sin max-width la tarjeta crecía con ella. */
+.tabla-scroll { overflow-x: auto; max-width: 100%; min-width: 0; margin-bottom: 24px; }
