@@ -259,6 +259,21 @@ partícula y esas personas faltaban del mapa por completo.
 - «Solo los que dicen algo» esconde los vínculos de «aparecen juntos», que son
   casi seis de cada diez.
 
+## El radar y sus filtros
+
+La barra de arriba cuenta todos los casos; los chips, solo los que pasan el
+filtro. Eran dos cifras distintas para lo mismo en la misma pantalla, así
+que ahora hay una línea que las une: «Ves 87 de 186 casos», con un botón
+para quitar los filtros.
+
+**Solo espectáculos** viene puesto, porque ese es el foco. Las áreas que
+apaga siguen mostrando cuántos casos esconden —Actualidad suele tener más
+que todo lo demás junto— y pinchar una la enciende.
+
+El agrupado usa un solo nombre por persona, igual que el mapa y las
+historias. Sin eso leía «Diego Armando Maradona» y «Diego Maradona» como dos
+personas distintas y dejaba una misma condena repartida en dos casos.
+
 ## El estudio: escribir y grabar
 
 El guion **no es un bloque de texto, es una secuencia con tiempos**. En un

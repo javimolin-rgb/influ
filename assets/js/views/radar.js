@@ -65,17 +65,27 @@ export function casosFiltrados() {
  * chip tiene que ser lo que vas a ver si lo pulsas.
  */
 function conteosPorArea() {
-  const f = state.filtros;
-  const base = { ...f, area: 'todas' };
   const previo = state.filtros;
-  state.filtros = base;
-  const visibles = casosFiltrados();
-  state.filtros = previo;
-
-  const out = {};
-  for (const c of visibles) out[c.area] = (out[c.area] || 0) + 1;
-  out.todas = visibles.length;
+  const contar = (patch) => {
+    state.filtros = { ...previo, area: 'todas', ...patch };
+    const v = casosFiltrados();
+    state.filtros = previo;
+    const out = {};
+    for (const c of v) out[c.area] = (out[c.area] || 0) + 1;
+    out.todas = v.length;
+    return out;
+  };
+  // Dos cuentas: la que manda, y la de las áreas que "Solo espectáculos"
+  // apaga. Sin la segunda, esas áreas salían sin número y no se podía saber
+  // si escondían algo o estaban vacías.
+  const out = contar({});
+  out._apagadas = previo.soloEspectaculos ? contar({ soloEspectaculos: false }) : out;
   return out;
+}
+
+/** Cuántos casos hay en total, sin ningún filtro puesto. */
+function totalSinFiltrar() {
+  return (state.feed?.clusters || []).length;
 }
 
 /** Si el caso es un momento de una historia en curso, cuál y cuál momento. */
@@ -176,8 +186,28 @@ export function renderRadar(root, { onAbrir }) {
         'aria-pressed': String(f.area === k),
         title: apagada ? 'Apaga “Solo espectáculos” para ver esta área' : null,
         onclick: () => setF(apagada ? { area: k, soloEspectaculos: false } : { area: k }),
-      }, label, cuenta[k] ? h('span', { class: 'chip-count' }, String(cuenta[k])) : null);
+      }, label, (() => {
+        const n = apagada ? (cuenta._apagadas?.[k] || 0) : (cuenta[k] || 0);
+        return n ? h('span', { class: 'chip-count' }, String(n)) : null;
+      })());
     }));
+
+  // La barra de arriba cuenta todos los casos y los chips solo los que pasan
+  // el filtro: dos cifras distintas en la misma pantalla. Esta línea las une.
+  const total = totalSinFiltrar();
+  const escondidos = total - cuenta.todas;
+  const aviso = escondidos > 0
+    ? h('p', { class: 'radar-aviso' },
+        `Ves ${cuenta.todas} de ${total} casos. `,
+        h('button', {
+          class: 'lnk', type: 'button',
+          // Se conserva el orden elegido: lo que se quita son los filtros.
+          onclick: () => set({ filtros: {
+            ...state.filtros, area: 'todas', calor: 'todos', confianza: 'todas',
+            soloEspectaculos: false, ocultarVistos: false, soloGuardados: false, q: '',
+          } }),
+        }, `Quitar los filtros y ver los ${total}`))
+    : null;
 
   const toolbar = h('div', { class: 'toolbar' },
     buscador,
@@ -234,6 +264,7 @@ export function renderRadar(root, { onAbrir }) {
     ),
     toolbar,
     chipsArea,
+    aviso,
     h('div', { style: { height: '20px' } }),
     cuerpo,
   );

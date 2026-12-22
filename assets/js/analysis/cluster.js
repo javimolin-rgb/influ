@@ -8,6 +8,8 @@
  */
 import { tokenSet, jaccard, containment, titleCore, fold } from './text.js';
 import { clasificarHecho, familiaHecho } from './hechos.js';
+import { canonicalizar } from './graph.js';
+import { entityKey } from './relations.js';
 
 const UMBRAL = 0.34;          // similitud mínima de titulares para unir
 const VENTANA_H = 36;         // no une notas separadas por más de 36 h
@@ -55,6 +57,26 @@ function lugaresEnConflicto(a, b) {
  * @returns {Array} clusters ordenados por puntaje
  */
 export function clusterItems(items = [], { umbral = UMBRAL, ventanaH = VENTANA_H } = {}) {
+  // Un solo nombre por persona, igual que en el mapa y en las historias. Sin
+  // esto el agrupador leía "Diego Armando Maradona" y "Diego Maradona" como
+  // dos personas, no veía protagonista en común y dejaba la condena al
+  // equipo médico repartida en dos casos.
+  const censo = new Map();
+  for (const it of items) {
+    for (const e of (it.brief?.entities?.people || [])) {
+      const k = entityKey({ ...e, type: 'persona' });
+      if (!k) continue;
+      const prev = censo.get(k);
+      if (prev) prev.menciones += e.count || 1;
+      else censo.set(k, { key: k, name: e.name, menciones: e.count || 1 });
+    }
+  }
+  const { canon } = canonicalizar([...censo.values()]);
+  const clave = (nombre) => {
+    const k = entityKey({ name: nombre, type: 'persona' });
+    return k ? (canon.get(k) || k) : (nombre || '').toLowerCase();
+  };
+
   const prepared = items
     .map((it) => {
       const b = it.brief || {};
@@ -62,8 +84,8 @@ export function clusterItems(items = [], { umbral = UMBRAL, ventanaH = VENTANA_H
         ...it,
         _set: tokenSet(`${titleCore(it.title)} ${it.summary || ''}`.slice(0, 400)),
         _tit: tokenSet(titleCore(it.title)),
-        _prot: (b.entities?.protagonist?.name || '').toLowerCase() || null,
-        _gente: new Set((b.entities?.people || []).map((x) => x.name.toLowerCase())),
+        _prot: b.entities?.protagonist?.name ? clave(b.entities.protagonist.name) : null,
+        _gente: new Set((b.entities?.people || []).map((x) => clave(x.name))),
         _fam: familiaHecho(clasificarHecho(it.title, b.central || it.summary || '')),
         _lugares: lugares(it.title),
         _t: new Date(it.published).getTime(),
@@ -173,6 +195,10 @@ function parecido(a, b, umbral) {
 
   // Mismo protagonista, o el mismo par de personas: es la misma nota contada
   // por otro medio, aunque cada uno destaque un verbo distinto.
+  // Probado y descartado: pedir más parecido cuando un lado tiene hecho
+  // reconocido y el otro no. Ese patrón aparece igual en las fusiones buenas
+  // (Argandoña 0,50; Colo Colo 0,43) que en las malas (0,40), así que no
+  // separa nada: solo movía el umbral ajustado a los ejemplos del día.
   const mismaGente = (a._prot && a._prot === b._prot) || mismoElenco;
   if (mismaGente && con >= CONTENCION_GENTE) return con;
 

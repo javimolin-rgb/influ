@@ -847,7 +847,7 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   display: inline-block; font-size: 10px; font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; color: var(--violet); margin-bottom: 3px;
 }
-.tl-tit { color: var(--txt-0); font-weight: 600; font-size: var(--fs-base); text-decoration: none; display: block; line-height: 1.3; }
+.tl-tit { color: var(--txt-0); font-weight: 600; font-size: var(--fs-md); text-decoration: none; display: block; line-height: 1.3; }
 .tl-tit:hover { color: var(--coral); }
 .tl-central { font-size: var(--fs-xs); color: var(--txt-2); margin: var(--s-2) 0 0; line-height: 1.5; }
 .tl-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: var(--s-2) 0 0; }
@@ -1000,7 +1000,7 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   color: var(--txt-0); font-weight: 700; font-size: var(--fs-sm);
   font-family: inherit; letter-spacing: .01em;
 }
-.bl-label:focus { outline: none; box-shadow: 0 1px 0 var(--accent); }
+.bl-label:focus { outline: none; box-shadow: 0 1px 0 var(--coral); }
 .bl-seg {
   flex: 0 0 auto; font-size: var(--fs-xs); font-variant-numeric: tabular-nums;
   color: var(--txt-3); font-weight: 700;
@@ -1087,14 +1087,14 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 .red-controles .sug {
   position: absolute; top: 100%; left: 0; right: 0; z-index: 30;
   display: flex; flex-direction: column; margin-top: 4px;
-  background: var(--bg-2); border: 1px solid var(--linea); border-radius: var(--r-2);
+  background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: 0 10px 28px rgb(0 0 0 / .4); overflow: hidden;
 }
 .red-controles .sug:empty { display: none; }
 .sug-it {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 8px 12px; background: none; border: 0; cursor: pointer;
-  color: var(--txt); font: inherit; font-size: var(--fs-sm); text-align: left;
+  color: var(--txt-0); font: inherit; font-size: var(--fs-sm); text-align: left;
 }
 .sug-it:hover, .sug-it:focus-visible { background: var(--bg-3); }
 .sug-n { color: var(--txt-3); font-size: var(--fs-xs); white-space: nowrap; }
@@ -1144,8 +1144,8 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 .viene { display: flex; flex-direction: column; gap: 2px; }
 .viene-it {
   display: flex; align-items: center; gap: 8px; width: 100%;
-  padding: 7px 8px; border: 0; border-radius: var(--r-1); background: none;
-  color: var(--txt); font: inherit; font-size: var(--fs-sm);
+  padding: 7px 8px; border: 0; border-radius: var(--r-sm); background: none;
+  color: var(--txt-0); font: inherit; font-size: var(--fs-sm);
   text-align: left; cursor: pointer;
 }
 .viene-it:hover, .viene-it:focus-visible { background: var(--bg-3); }
@@ -1195,3 +1195,11 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   flex: none; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .04em;
   text-transform: uppercase; color: var(--v-violeta, var(--violet));
 }
+
+/* Radar: cuántos casos esconden los filtros puestos. */
+.radar-aviso { margin: -4px 0 14px; color: var(--txt-3); font-size: var(--fs-sm); }
+.lnk {
+  border: 0; background: none; padding: 0; font: inherit; color: var(--cyan);
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}
+.lnk:hover { color: var(--txt-0); }
