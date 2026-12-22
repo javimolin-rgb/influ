@@ -26,22 +26,43 @@ export function fold(s = '') {
   return String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 }
 
-/** Convierte HTML a texto plano legible, conservando los saltos de párrafo. */
-export function stripHtml(html = '') {
-  return String(html)
+/** Quita las etiquetas, conservando los saltos de párrafo. */
+function sinEtiquetas(t) {
+  return t
     .replace(/<script[\s\S]*?<\/script>/gi, ' ')
     .replace(/<style[\s\S]*?<\/style>/gi, ' ')
     .replace(/<figcaption[\s\S]*?<\/figcaption>/gi, ' ')
     .replace(/<\/(p|div|li|h[1-6]|blockquote|br)>/gi, '\n')
     .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
+    .replace(/<[^>]+>/g, ' ');
+}
+
+/** Traduce las entidades a los caracteres que representan. */
+function sinEntidades(t) {
+  return t
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&quot;/gi, '"')
     .replace(/&#0?39;|&apos;|&#x27;/gi, "'")
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
-    .replace(/&[a-z]+;/gi, ' ')
+    .replace(/&[a-z]+;/gi, ' ');
+}
+
+/**
+ * Convierte HTML a texto plano legible.
+ *
+ * Hay feeds que entregan el HTML escapado (&lt;p&gt;). Si se quitan primero
+ * las etiquetas y después se traducen las entidades, esas etiquetas aparecen
+ * recién al final y salen impresas en la tarjeta: "<p>Tras más de diez
+ * años...". Por eso se pasa dos veces.
+ */
+export function stripHtml(html = '') {
+  let t = sinEtiquetas(String(html));
+  const antes = t;
+  t = sinEntidades(t);
+  if (t !== antes && /<[a-z/!][^>]*>/i.test(t)) t = sinEtiquetas(t);
+  return t
     .replace(/[ \t\u00a0]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')
     .trim();

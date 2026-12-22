@@ -6,7 +6,10 @@ import { clean, stripHtml, truncate } from '../analysis/text.js';
 import { parseFeed, titleFromSlug } from './parsers.js';
 
 /** Secciones que no son noticias y ensucian el radar. */
-const URL_EXCLUIR = /\/(tag|etiqueta|autor|author|categoria|category|page|pagina|buscar|search|horoscopo|loteria|kino|loto|resultados-loto|clasificados|servicios|suscri|tienda|shop|podcast\/?$|en-vivo\/?$)\//i;
+// Las columnas y editoriales no son hechos: una columna titulada "La renuncia
+// que espero" se coló en el caso de la renuncia de Gallina solo por compartir
+// la palabra, y encabezó la tarjeta sin cuerpo ni resumen.
+const URL_EXCLUIR = /\/(tag|etiqueta|autor|author|categoria|category|page|pagina|buscar|search|horoscopo|loteria|kino|loto|resultados-loto|clasificados|servicios|suscri|tienda|shop|opinion|opiniones|columna|columnas|columnas-bbcl|editorial|cartas-al-director|blogs?|podcast\/?$|en-vivo\/?$)\//i;
 const TITULO_EXCLUIR = /^(horóscopo|horoscopo|loto|kino|resultados del|sorteo|\s*$)/i;
 
 /** Trozos de interfaz que vienen pegados al cuerpo del artículo. */

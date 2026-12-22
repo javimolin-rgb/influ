@@ -121,12 +121,14 @@ async function main() {
           if (art.body) { item.body = scrubChrome(clean(stripHtml(art.body))).slice(0, 9000); n++; }
           // Los sitemaps sin <news:title> dejan un titular armado con el slug;
           // el de la página es el real.
-          if (item.titleFromSlug && art.title) { item.title = clean(art.title); item.titleFromSlug = false; }
-          if (!item.summary && art.summary) item.summary = clean(art.summary);
+          if (item.titleFromSlug && art.title) { item.title = clean(stripHtml(art.title)); item.titleFromSlug = false; }
+          // El JSON-LD de algunos medios trae la descripción con etiquetas
+          // dentro, y sin stripHtml salían impresas en la tarjeta.
+          if (!item.summary && art.summary) item.summary = scrubChrome(clean(stripHtml(art.summary)));
           if (!item.image && art.image) item.image = art.image;
-          if (!item.author && art.author) item.author = clean(art.author);
+          if (!item.author && art.author) item.author = clean(stripHtml(art.author));
           if (!item.published && art.published) item.published = art.published;
-          if (art.section) item.section = clean(art.section);
+          if (art.section) item.section = clean(stripHtml(art.section));
         } catch { /* una nota sin cuerpo no detiene el resto */ }
         await sleep(350);                     // cortesía con el servidor
       }

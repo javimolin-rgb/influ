@@ -8,6 +8,7 @@ import { state, set, itemPorId, relacionadosDe, esVisto, esFavorito, toggleFavor
 import { relativeLabel } from '../analysis/dates.js';
 import { HEAT } from '../analysis/score.js';
 import { VERDICTS } from '../analysis/signals.js';
+import { tokenSet, containment } from '../analysis/text.js';
 
 const AREAS = {
   todas:        'Todo',
@@ -22,6 +23,15 @@ const AREAS = {
 const ESPECTACULO = ['famosos', 'realities', 'tv', 'musica'];
 
 /** Aplica los filtros activos sobre los casos del feed. */
+/** Cómo se ordena el radar. */
+export const ORDENES = {
+  puntaje: { label: 'Lo más relevante', fn: (a, b) => (b.score ?? 0) - (a.score ?? 0) },
+  nuevo:   { label: 'Lo más nuevo', fn: (a, b) => new Date(b.latest) - new Date(a.latest) },
+  calor:   { label: 'Lo más caliente', fn: (a, b) => PESO_CALOR[b.heat] - PESO_CALOR[a.heat] || new Date(b.latest) - new Date(a.latest) },
+  respaldo:{ label: 'Lo más respaldado', fn: (a, b) => b.independentGroups - a.independentGroups || (b.score ?? 0) - (a.score ?? 0) },
+};
+const PESO_CALOR = { ardiendo: 4, caliente: 3, tibio: 2, frio: 1 };
+
 export function casosFiltrados() {
   const f = state.filtros;
   const feed = state.feed;
@@ -30,30 +40,66 @@ export function casosFiltrados() {
 
   return feed.clusters.filter((c) => {
     if (f.area !== 'todas' && c.area !== f.area) return false;
-    if (f.soloEspectaculos && f.area === 'todas' && !ESPECTACULO.includes(c.area)) return false;
+    // El filtro de espectáculos vale siempre, no solo en "Todo": antes el
+    // chip decía "Todo 81" y "Actualidad 103", que no puede ser.
+    if (f.soloEspectaculos && !ESPECTACULO.includes(c.area)) return false;
     if (f.calor !== 'todos' && c.heat !== f.calor) return false;
     if (f.confianza !== 'todas' && c.trustTop !== f.confianza) return false;
+    if (f.ocultarVistos && esVisto(c.id)) return false;
+    // El botón de la llama guardaba casos que después no había dónde mirar.
+    if (f.soloGuardados && !esFavorito(c.id)) return false;
     if (q) {
       const hay = c.itemIds.map(itemPorId).filter(Boolean)
         .map((i) => `${i.title} ${i.summary || ''} ${i.sourceName} ${i.brief?.who || ''}`).join(' ').toLowerCase();
       if (!q.split(/\s+/).every((t) => hay.includes(t))) return false;
     }
     return true;
-  });
+  }).sort((ORDENES[f.orden] || ORDENES.puntaje).fn);
 }
 
+/**
+ * Cuántos casos quedarían en cada área con los demás filtros puestos.
+ *
+ * Antes contaba sobre el feed entero: buscabas algo, los números no se
+ * movían, y "Todo" decía 81 mientras "Actualidad" decía 103. El número de un
+ * chip tiene que ser lo que vas a ver si lo pulsas.
+ */
 function conteosPorArea() {
+  const f = state.filtros;
+  const base = { ...f, area: 'todas' };
+  const previo = state.filtros;
+  state.filtros = base;
+  const visibles = casosFiltrados();
+  state.filtros = previo;
+
   const out = {};
-  for (const c of state.feed?.clusters || []) out[c.area] = (out[c.area] || 0) + 1;
-  out.todas = state.filtros.soloEspectaculos
-    ? ESPECTACULO.reduce((a, k) => a + (out[k] || 0), 0)
-    : (state.feed?.clusters.length || 0);
+  for (const c of visibles) out[c.area] = (out[c.area] || 0) + 1;
+  out.todas = visibles.length;
   return out;
+}
+
+/** Un resumen que solo repite el titular ocupa espacio y no aporta nada. */
+function repiteTitular(central, titulo) {
+  if (!central) return true;
+  const a = tokenSet(central), b = tokenSet(titulo);
+  if (!a.size || !b.size) return true;
+  return containment(a, b) > 0.8 || containment(b, a) > 0.8;
+}
+
+/** Si el caso es un momento de una historia en curso, cuál y cuál momento. */
+function momentoDe(clusterId) {
+  for (const hh of state.red?.historias || []) {
+    if (hh.tipo === 'cobertura') continue;
+    const i = hh.capitulos.findIndex((c) => (c.clusterIds || [c.clusterId]).includes(clusterId));
+    if (i >= 0) return { hist: hh, n: i + 1, total: hh.capitulos.length };
+  }
+  return null;
 }
 
 function tarjeta(c, onAbrir) {
   const lead = itemPorId(c.leadId);
   if (!lead) return null;
+  const mom = momentoDe(c.id);
   const b = lead.brief || {};
   const ver = VERDICTS[b.verdict] || VERDICTS.neutro;
   const visto = esVisto(c.id);
@@ -86,8 +132,15 @@ function tarjeta(c, onAbrir) {
         h('span', {}, AREAS[c.area] || c.area),
         c.size > 1 ? h('span', { style: { marginLeft: 'auto', color: 'var(--cyan)' } }, `${c.size} notas`) : null,
       ),
+      // Saber que esto ya venía de antes cambia cómo se graba el video.
+      mom ? h('a', {
+        class: 'case-hist', href: '#/historias',
+        onclick: (e) => e.stopPropagation(),
+        title: `Momento ${mom.n} de ${mom.total} en "${mom.hist.titulo}"`,
+      }, icon('historia', 'ico ico-sm'),
+        `Momento ${mom.n} de ${mom.total} · ${mom.hist.titulo}`) : null,
       h('h3', { class: 'case-title' }, lead.title),
-      b.central ? h('p', { class: 'case-central' }, b.central) : null,
+      repiteTitular(b.central, lead.title) ? null : h('p', { class: 'case-central' }, b.central),
       h('div', { class: 'confirm-note ' + (c.independentGroups >= 2 ? 'is-multi' : 'is-single') }, c.note),
       h('div', { class: 'case-foot' },
         chips,
@@ -122,10 +175,17 @@ export function renderRadar(root, { onAbrir }) {
     }));
 
   const chipsArea = h('div', { class: 'chips' },
-    Object.entries(AREAS).map(([k, label]) => h('button', {
-      class: 'chip', type: 'button', 'aria-pressed': String(f.area === k),
-      onclick: () => setF({ area: k }),
-    }, label, cuenta[k] ? h('span', { class: 'chip-count' }, String(cuenta[k])) : null)));
+    Object.entries(AREAS).map(([k, label]) => {
+      // Con "Solo espectáculos" puesto, actualidad e internacional no pueden
+      // dar resultados: se muestran apagadas en vez de con un número falso.
+      const apagada = f.soloEspectaculos && k !== 'todas' && !ESPECTACULO.includes(k);
+      return h('button', {
+        class: `chip${apagada ? ' chip-off' : ''}`, type: 'button',
+        'aria-pressed': String(f.area === k),
+        title: apagada ? 'Apaga “Solo espectáculos” para ver esta área' : null,
+        onclick: () => setF(apagada ? { area: k, soloEspectaculos: false } : { area: k }),
+      }, label, cuenta[k] ? h('span', { class: 'chip-count' }, String(cuenta[k])) : null);
+    }));
 
   const toolbar = h('div', { class: 'toolbar' },
     buscador,
@@ -139,11 +199,26 @@ export function renderRadar(root, { onAbrir }) {
       onchange: (e) => setF({ confianza: e.target.value }),
     }, [['todas', 'Cualquier confianza'], ['alta', 'Confianza alta'], ['media', 'Confianza media'], ['baja', 'Confianza baja']]
         .map(([v, l]) => h('option', { value: v, selected: f.confianza === v }, l))),
+    h('select', {
+      class: 'sel', 'aria-label': 'Ordenar los casos',
+      onchange: (e) => setF({ orden: e.target.value }),
+    }, Object.entries(ORDENES).map(([v, o]) =>
+      h('option', { value: v, selected: (f.orden || 'puntaje') === v }, o.label))),
     h('button', {
       class: 'chip', type: 'button', 'aria-pressed': String(f.soloEspectaculos),
       title: 'Oculta actualidad general y deja solo farándula, realities, TV y música',
       onclick: () => setF({ soloEspectaculos: !f.soloEspectaculos }),
     }, 'Solo espectáculos'),
+    h('button', {
+      class: 'chip', type: 'button', 'aria-pressed': String(!!f.ocultarVistos),
+      title: 'Esconde los casos que ya abriste',
+      onclick: () => setF({ ocultarVistos: !f.ocultarVistos }),
+    }, 'Ocultar vistos'),
+    h('button', {
+      class: 'chip', type: 'button', 'aria-pressed': String(!!f.soloGuardados),
+      title: 'Solo los casos que marcaste con la llama',
+      onclick: () => setF({ soloGuardados: !f.soloGuardados }),
+    }, icon('flame', 'ico ico-sm'), 'Guardados'),
   );
 
   const cuerpo = !feed
@@ -153,10 +228,12 @@ export function renderRadar(root, { onAbrir }) {
       : h('div', { class: 'empty' },
           icon('radar'),
           h('h3', {}, 'Nada con esos filtros'),
-          h('p', {}, f.soloEspectaculos
-            ? 'Puede que lo de último minuto sea actualidad general. Apaga “Solo espectáculos” para verlo todo.'
-            : 'Prueba a borrar la búsqueda o cambiar el área.'),
-          h('button', { class: 'btn', type: 'button', onclick: () => setF({ area: 'todas', calor: 'todos', confianza: 'todas', q: '', soloEspectaculos: false }) }, 'Quitar todos los filtros'));
+          h('p', {}, f.soloGuardados
+            ? 'Todavía no guardaste ningún caso. Toca la llama de una tarjeta para tenerlo a mano.'
+            : f.soloEspectaculos
+              ? 'Puede que lo de último minuto sea actualidad general. Apaga “Solo espectáculos” para verlo todo.'
+              : 'Prueba a borrar la búsqueda o cambiar el área.'),
+          h('button', { class: 'btn', type: 'button', onclick: () => setF({ area: 'todas', calor: 'todos', confianza: 'todas', q: '', soloEspectaculos: false, ocultarVistos: false, soloGuardados: false }) }, 'Quitar todos los filtros'));
 
   mount(root,
     h('div', { class: 'view-head' },

@@ -6,10 +6,49 @@
  * GRUPOS DUEÑOS distintos: BioBioChile y Página 7 son el mismo grupo, así que
  * juntos siguen siendo una confirmación, no dos.
  */
-import { tokenSet, jaccard, titleCore, fold } from './text.js';
+import { tokenSet, jaccard, containment, titleCore, fold } from './text.js';
+import { clasificarHecho, familiaHecho } from './hechos.js';
 
 const UMBRAL = 0.34;          // similitud mínima de titulares para unir
 const VENTANA_H = 36;         // no une notas separadas por más de 36 h
+
+/**
+ * Jaccard castiga a los titulares de largo distinto: "Rating matinal lunes
+ * 21" y "El matinal que está terminando el año en la cima" cuentan lo mismo
+ * y daban 0,33, bajo el umbral. Por eso el 96% de los casos tenía una sola
+ * nota y el radar mostraba la misma noticia tres veces.
+ *
+ * La contención (cuánto del titular corto está dentro del largo) sí los
+ * reconoce, pero sola une de más. Los umbrales de abajo salen de medir los
+ * pares reales del feed: los duplicados verdaderos llegan a 0,75 o traen
+ * el mismo hecho, y los falsos (los distintos momentos de una historia,
+ * los ratings de días distintos) se quedan en 0,60.
+ */
+const CONTENCION_SOLA = 0.7;    // tan parecidos que no hace falta nada más
+const CONTENCION_HECHO = 0.38;  // con el mismo hecho detrás, basta menos
+const CONTENCION_GENTE = 0.38;  // con el mismo elenco, menos todavía
+
+/* La declaración es el cajón de sastre: no alcanza para unir por sí sola. */
+const FAMILIAS_DEBILES = new Set(['declaracion', null, undefined]);
+
+/**
+ * Lugares que distinguen un hecho de otro. Dos temblores del mismo día, uno
+ * en el norte y otro en el sur, comparten casi todas las palabras del titular
+ * ("temblor", "magnitud", "epicentro", "revisa") y se fundían en uno solo.
+ */
+const LUGAR = /\b(?:norte|sur|centro|zona central|altiplano|austral|arica|iquique|antofagasta|calama|copiap[óo]|la serena|coquimbo|valpara[íi]so|vi[ñn]a del mar|san antonio|quillota|santiago|regi[óo]n metropolitana|rancagua|curic[óo]|talca|linares|chill[áa]n|concepci[óo]n|los [áa]ngeles|temuco|villarrica|valdivia|osorno|puerto montt|chilo[ée]|coyhaique|punta arenas|ays[ée]n|magallanes|atacama|tarapac[áa]|[ñn]uble|biob[íi]o|araucan[íi]a|los r[íi]os|los lagos|maule|o'?higgins)\b/gi;
+
+/** Los lugares nombrados en un texto, en minúscula y sin repetir. */
+function lugares(t = '') {
+  return new Set((t.toLowerCase().match(LUGAR) || []).map((x) => x.trim()));
+}
+
+/** ¿Hablan de sitios distintos, sin ninguno en común? */
+function lugaresEnConflicto(a, b) {
+  if (!a.size || !b.size) return false;
+  for (const x of a) if (b.has(x)) return false;
+  return true;
+}
 
 /**
  * @param {Array} items notas normalizadas, ya con .score y .sourceGroup
@@ -17,7 +56,19 @@ const VENTANA_H = 36;         // no une notas separadas por más de 36 h
  */
 export function clusterItems(items = [], { umbral = UMBRAL, ventanaH = VENTANA_H } = {}) {
   const prepared = items
-    .map((it) => ({ ...it, _set: tokenSet(`${titleCore(it.title)} ${it.summary || ''}`.slice(0, 400)), _t: new Date(it.published).getTime() }))
+    .map((it) => {
+      const b = it.brief || {};
+      return {
+        ...it,
+        _set: tokenSet(`${titleCore(it.title)} ${it.summary || ''}`.slice(0, 400)),
+        _tit: tokenSet(titleCore(it.title)),
+        _prot: (b.entities?.protagonist?.name || '').toLowerCase() || null,
+        _gente: new Set((b.entities?.people || []).map((x) => x.name.toLowerCase())),
+        _fam: familiaHecho(clasificarHecho(it.title, b.central || it.summary || '')),
+        _lugares: lugares(it.title),
+        _t: new Date(it.published).getTime(),
+      };
+    })
     .sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
 
   const clusters = [];
@@ -25,19 +76,127 @@ export function clusterItems(items = [], { umbral = UMBRAL, ventanaH = VENTANA_H
     let home = null, bestSim = 0;
     for (const c of clusters) {
       if (Math.abs(it._t - c._t) > ventanaH * 3600000) continue;
-      const sim = Math.max(...c.items.map((m) => jaccard(it._set, m._set)));
-      if (sim >= umbral && sim > bestSim) { bestSim = sim; home = c; }
+      // Un caso es UN hecho: si la nota choca con cualquiera de sus miembros,
+      // no entra, por mucho que se parezca a otro. Sin esto, la reacción de
+      // Gallina a las disculpas se colaba en el caso de su renuncia por
+      // parecerse a una tercera nota del grupo.
+      let sim = 0, vetada = false;
+      for (const m of c.items) {
+        const s2 = parecido(it, m, umbral);
+        if (s2 < 0) { vetada = true; break; }
+        if (s2 > sim) sim = s2;
+      }
+      if (!vetada && sim > 0 && sim > bestSim) { bestSim = sim; home = c; }
     }
     if (home) { home.items.push(it); home._t = Math.max(home._t, it._t); }
     else clusters.push({ items: [it], _t: it._t });
   }
 
-  return clusters.map(finalizeCluster);
+  return fusionar(clusters, umbral, ventanaH).map(finalizeCluster);
+}
+
+/**
+ * Segunda pasada: funde grupos entre sí.
+ *
+ * La primera pasada es voraz — cada nota entra a un grupo y ahí se queda —
+ * y eso pierde las cadenas. Cuatro notas del despido de Gazzella quedaban en
+ * tres grupos: la primera y la tercera no se parecen lo suficiente entre sí,
+ * pero las dos se parecen a la cuarta. Si A toca a C y C toca a B, las tres
+ * cuentan el mismo hecho.
+ */
+function fusionar(clusters, umbral, ventanaH) {
+  const padre = clusters.map((_, i) => i);
+  const find = (i) => (padre[i] === i ? i : (padre[i] = find(padre[i])));
+  const ventanaMs = ventanaH * 3600000;
+
+  for (let i = 0; i < clusters.length; i++) {
+    for (let j = i + 1; j < clusters.length; j++) {
+      if (find(i) === find(j)) continue;
+      if (Math.abs(clusters[i]._t - clusters[j]._t) > ventanaMs) continue;
+
+      // Basta un par que se reconozca, y ninguno que se contradiga.
+      let toca = false, vetado = false;
+      for (const a of clusters[i].items) {
+        for (const b of clusters[j].items) {
+          const s = parecido(a, b, umbral);
+          if (s < 0) { vetado = true; break; }
+          if (s > 0) toca = true;
+        }
+        if (vetado) break;
+      }
+      if (toca && !vetado) padre[find(i)] = find(j);
+    }
+  }
+
+  const grupos = new Map();
+  clusters.forEach((c, i) => {
+    const r = find(i);
+    if (!grupos.has(r)) grupos.set(r, { items: [], _t: 0 });
+    const g = grupos.get(r);
+    g.items.push(...c.items);
+    g._t = Math.max(g._t, c._t);
+  });
+  return [...grupos.values()];
+}
+
+/**
+ * Cuánto se parecen dos notas: un número para elegir el mejor grupo, 0 si no
+ * alcanzan, y -1 cuando hay prueba de que son hechos distintos (veto).
+ */
+function parecido(a, b, umbral) {
+  // Dos vetos antes de medir nada: por mucho que se parezcan las palabras,
+  // no son el mismo hecho.
+  if (lugaresEnConflicto(a._lugares, b._lugares)) return -1;
+
+  const fuerteA = a._fam && !FAMILIAS_DEBILES.has(a._fam);
+  const fuerteB = b._fam && !FAMILIAS_DEBILES.has(b._fam);
+  const comunes = [...a._gente].filter((x) => b._gente.has(x)).length;
+  const mismoElenco = comunes >= 2;
+
+  // Con el mismo elenco y dos hechos distintos, lo que cambia es el momento:
+  // la renuncia de Gallina y su reacción a las disculpas comparten medio
+  // titular, y juntarlas esconde que pasó algo nuevo. Con una sola persona
+  // en común no se veta: ahí "discusión" y "muerte" suelen ser el mismo
+  // suceso contado desde dos ángulos.
+  if (fuerteA && fuerteB && a._fam !== b._fam && mismoElenco) return -1;
+
+  const jac = jaccard(a._set, b._set);
+  if (jac >= umbral) return jac;
+
+  const con = Math.max(containment(a._tit, b._tit), containment(b._tit, a._tit));
+
+  // Casi el mismo titular: no hace falta más prueba.
+  if (con >= CONTENCION_SOLA) return con;
+
+  const mismaFamilia = fuerteA && a._fam === b._fam;
+  if (mismaFamilia && con >= CONTENCION_HECHO) return con;
+
+  // Mismo protagonista, o el mismo par de personas: es la misma nota contada
+  // por otro medio, aunque cada uno destaque un verbo distinto.
+  const mismaGente = (a._prot && a._prot === b._prot) || mismoElenco;
+  if (mismaGente && con >= CONTENCION_GENTE) return con;
+
+  return 0;
+}
+
+/** Qué tan buena es una nota para encabezar el caso. */
+function valorDeTitular(i) {
+  let v = i.score ?? 0;
+  const largo = (i.title || '').trim().length;
+  if (largo < 30) v -= 12;            // "Rodrigo gallina renuncia once stream"
+  if (i.titleFromSlug) v -= 8;        // titular reconstruido desde la URL
+  if ((i.body || '').length > 400) v += 10;
+  else if ((i.summary || '').length > 80) v += 4;
+  else v -= 6;                        // sin nada que leer detrás
+  return v;
 }
 
 function finalizeCluster(c) {
   const items = c.items.sort((a, b) => new Date(b.published) - new Date(a.published));
-  const lead = items.reduce((best, i) => ((i.score ?? 0) > (best.score ?? 0) ? i : best), items[0]);
+  // El titular del caso es el que va a leer ella, así que gana el que tenga
+  // algo que contar. El puntaje solo mide interés; una nota corta y sin
+  // cuerpo puede ganarle a la que trae el hecho completo.
+  const lead = items.reduce((best, i) => (valorDeTitular(i) > valorDeTitular(best) ? i : best), items[0]);
 
   const groups = new Map();
   for (const i of items) {

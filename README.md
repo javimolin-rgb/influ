@@ -82,6 +82,36 @@ Los siete primeros son los del video de referencia, adaptados a noticias.
 
 ---
 
+## Cómo decide que dos notas son el mismo caso
+
+Antes de agrupar historias hay que agrupar notas. Dos medios cuentan lo mismo
+con palabras distintas, así que comparar titulares palabra por palabra no basta.
+
+| Señal | Qué mide | Cuándo alcanza |
+|---|---|---|
+| Jaccard | palabras compartidas sobre el total | ≥ 0,34 |
+| Contención | cuánto del titular corto cabe en el largo | ≥ 0,70 por sí sola |
+| Misma familia de hecho | los dos titulares describen una renuncia, unas disculpas, una muerte… | ≥ 0,38 de contención |
+| Mismo protagonista o mismo par de personas | el elenco coincide | ≥ 0,38 de contención |
+
+Y dos vetos, que mandan por encima de todo lo anterior:
+
+- **Lugares distintos.** «Temblor en el norte» y «Temblor en el sur» comparten
+  casi todas las palabras del titular y son dos sismos.
+- **Hechos distintos con el mismo elenco.** La renuncia de Gallina y su
+  reacción a las disculpas de Pamela comparten medio titular; juntarlas
+  esconde que pasó algo nuevo. Con una sola persona en común no se veta,
+  porque ahí «discusión» y «muerte» suelen ser un mismo suceso contado desde
+  dos ángulos.
+
+El veto vale para el grupo entero: si una nota contradice a *cualquiera* de
+las que ya están dentro, no entra, por mucho que se parezca a otra.
+
+Después hay una segunda pasada que funde grupos entre sí. La primera es voraz
+—cada nota entra a un grupo y ahí se queda— y eso pierde las cadenas: cuatro
+notas del despido de Gazzella quedaban en tres grupos porque la primera y la
+tercera no se parecían entre sí, pero las dos se parecían a la cuarta.
+
 ## Cómo decide que dos casos son la misma historia
 
 Una historia es **una secuencia de momentos**: pasó algo, después pasó otra

@@ -13,7 +13,7 @@ const SCHEMA = 1;
 const DEFAULTS = {
   schema: SCHEMA,
   tema: 'oscuro',
-  filtros: { area: 'todas', calor: 'todos', confianza: 'todas', soloEspectaculos: true, q: '' },
+  filtros: { area: 'todas', calor: 'todos', confianza: 'todas', soloEspectaculos: true, ocultarVistos: false, soloGuardados: false, orden: 'puntaje', q: '' },
   calendario: [],      // { id, fecha, hora, titulo, estado, caso, notas, plataformas[] }
   guiones: {},         // itemId → { texto, actualizado }
   favoritos: [],       // itemIds
