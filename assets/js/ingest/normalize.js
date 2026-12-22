@@ -69,12 +69,28 @@ export function itemId(url) {
  * @param {object} raw salida de parsers
  * @param {object} source ficha del medio
  */
+/**
+ * Varios medios firman el titular: "…magnitud del sismo - Meganoticias".
+ * Si no se quita, ese nombre se lee como una entidad más y acaba apareciendo
+ * en el mapa de contactos relacionado con todo lo que cuenta ese medio.
+ */
+function quitarFirma(title, source = {}) {
+  const nombres = [source.name, source.short, source.homepage ? prettyHost(source.homepage) : null]
+    .filter(Boolean)
+    .map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!nombres.length) return title;
+  const rx = new RegExp(`\\s*[-|–—·]\\s*(?:${nombres.join('|')})\\s*$`, 'i');
+  const limpio = title.replace(rx, '').trim();
+  // Si quitar la firma deja un titular inservible, se deja como estaba.
+  return limpio.length >= 12 ? limpio : title;
+}
+
 export function normalizeItem(raw, source, groups = {}) {
   if (!raw?.url) return null;
   const url = canonicalUrl(raw.url);
   if (URL_EXCLUIR.test(url)) return null;
 
-  const title = clean(stripHtml(raw.title || titleFromSlug(url) || ''));
+  const title = quitarFirma(clean(stripHtml(raw.title || titleFromSlug(url) || '')), source);
   if (!title || title.length < 12 || TITULO_EXCLUIR.test(title)) return null;
 
   const summaryRaw = raw.summary ? scrubChrome(stripHtml(raw.summary)) : '';

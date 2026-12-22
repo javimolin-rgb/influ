@@ -11,7 +11,7 @@
 import { h, s as svg, icon, mount, toast, $ } from '../core/dom.js';
 import { state, set } from '../core/store.js';
 import { layout, vecinos, egoNet } from '../analysis/graph.js';
-import { VINCULOS, vinculo } from '../analysis/relations.js';
+import { VINCULOS, vinculo, frasearVinculo, ESTADOS } from '../analysis/relations.js';
 import { relativeLabel } from '../analysis/dates.js';
 
 const TIPO_NODO = {
@@ -21,7 +21,7 @@ const TIPO_NODO = {
   institucion: { label: 'Institución', forma: 'rombo' },
 };
 
-let vista = { foco: null, saltos: 1, tipo: 'todos', minPeso: 2, zoom: 1, pan: { x: 0, y: 0 } };
+let vista = { foco: null, saltos: 1, tipo: 'todos', estado: 'todos', minPeso: 2 };
 
 export function renderMapa(root) {
   const red = state.red;
@@ -38,7 +38,7 @@ export function renderMapa(root) {
   if (!filtrado.nodes.length) {
     return mount(root, cabecera(), controles(g, () => renderMapa(root)),
       h('div', { class: 'empty' }, h('p', {}, 'Ningún vínculo pasa este filtro.'),
-        h('button', { class: 'btn', onclick: () => { vista.minPeso = 1; vista.tipo = 'todos'; vista.foco = null; renderMapa(root); } }, 'Soltar filtros')));
+        h('button', { class: 'btn', onclick: () => { vista.minPeso = 1; vista.tipo = 'todos'; vista.estado = 'todos'; vista.foco = null; renderMapa(root); } }, 'Soltar filtros')));
   }
 
   const W = 1100, H = 760;
@@ -59,11 +59,12 @@ export function renderMapa(root) {
     const v = vinculo(e.type);
     const linea = svg('line', {
       x1: A.x, y1: A.y, x2: B.x, y2: B.y,
-      class: `red-linea v-${v.color}`,
+      class: `red-linea v-${v.color} e-${e.estado || 'confirmado'}`,
       'stroke-width': Math.min(1 + Math.log2(1 + e.weight) * 0.9, 6),
       dataset: { a: e.a, b: e.b },
     });
-    linea.appendChild(svg('title', {}, `${A.name} — ${v.label} — ${B.name}\n${e.evidence || ''}`));
+    linea.appendChild(svg('title', {},
+      `${frasearVinculo(e, A.name, B.name)}\n${e.evidence || ''}`));
     capaLineas.appendChild(linea);
   }
 
@@ -144,7 +145,8 @@ function filtrar(g, v) {
   if (v.foco) base = egoNet(g, v.foco, v.saltos);
 
   let edges = base.edges.filter((e) => e.weight >= v.minPeso);
-  if (v.tipo !== 'todos') edges = edges.filter((e) => e.type === v.tipo);
+  if (v.tipo !== 'todos') edges = edges.filter((e) => e.type === v.tipo || (v.tipo === 'familia' && e.type === 'familia_vaga'));
+  if (v.estado && v.estado !== 'todos') edges = edges.filter((e) => (e.estado || 'confirmado') === v.estado);
 
   const vivos = new Set(edges.flatMap((e) => [e.a, e.b]));
   if (v.foco) vivos.add(v.foco);
@@ -198,6 +200,11 @@ function controles(g, redibujar) {
         type: 'range', min: '1', max: '20', value: String(vista.minPeso), class: 'rango',
         oninput: (e) => { vista.minPeso = +e.target.value; redibujar(); },
       })),
+    h('label', { class: 'campo' },
+      h('span', { class: 'campo-etq' }, 'Certeza'),
+      h('select', { class: 'input', onchange: (e) => { vista.estado = e.target.value; redibujar(); } },
+        [['todos', 'Confirmados y presuntos'], ['confirmado', 'Solo confirmados'], ['presunto', 'Solo presuntos']]
+          .map(([v, l]) => h('option', { value: v, selected: (vista.estado || 'todos') === v }, l)))),
     vista.foco && h('label', { class: 'campo' },
       h('span', { class: 'campo-etq' }, 'Alcance'),
       h('select', { class: 'input', onchange: (e) => { vista.saltos = +e.target.value; redibujar(); } },
@@ -211,6 +218,7 @@ function leyenda() {
     VINCULOS.filter((v) => v.id !== 'mencion').map((v) =>
       h('span', { class: 'ley' }, h('i', { class: `ley-linea v-${v.color}` }), v.label)),
     h('span', { class: 'ley' }, h('i', { class: 'ley-linea v-gris' }), 'Aparecen juntos'),
+    h('span', { class: 'ley sep' }, h('i', { class: 'ley-linea v-gris e-presunto' }), 'Presunto'),
     h('span', { class: 'ley sep' }, h('i', { class: 'ley-forma f-circulo' }), 'Persona'),
     h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-cuadrado' }), 'Programa o canal'),
     h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-rombo' }), 'Institución'));
@@ -257,9 +265,16 @@ function panel(g, root) {
       vec.length
         ? h('ul', { class: 'vinc-lista' }, vec.slice(0, 16).map(({ node, edge }) => {
             const v = vinculo(edge.type);
-            return h('li', { class: 'vinc' },
+            const est = ESTADOS[edge.estado] || ESTADOS.confirmado;
+            const otro = edge.a === n.key ? n.name : node.name;
+            const esto = edge.a === n.key ? node.name : n.name;
+            return h('li', { class: `vinc ${est.clase}` },
               h('button', { class: 'vinc-nombre', onclick: () => { vista.foco = node.key; renderMapa(root); } }, node.name),
               h('span', { class: `vinc-tipo v-${v.color}` }, v.label),
+              est.label && h('span', { class: `vinc-estado ${est.clase}` }, est.label),
+              edge.disputado && h('span', { class: 'vinc-estado es-disputado' }, 'hay versiones distintas'),
+              // La frase dirigida: no es lo mismo demandar que ser demandado.
+              h('p', { class: 'vinc-frase' }, frasearVinculo(edge, otro, esto)),
               edge.evidence && h('p', { class: 'vinc-prueba' }, `"${edge.evidence}"`),
               h('span', { class: 'vinc-meta' }, `${edge.nCasos} caso${edge.nCasos > 1 ? 's' : ''} · ${edge.medios.slice(0, 2).join(', ')}`));
           }))

@@ -106,20 +106,33 @@ const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuan
 
 /* Si la secuencia capitalizada empieza por una de estas, es una institución,
    un lugar o un cargo, no una persona. */
-const PREFIJO_NO_PERSONA = /^(?:(?:el|la|los|las|del|de la)\s+)?(presidente|presidenta|vicepresident\w+|director\w*|gerente|alcalde|alcaldesa|diputad[oa]|senador\w*|concejal\w*|gobernador\w*|delegad[oa]|juez|jueza|abogad[oa]|doctor\w*|profesor\w*|periodista|animador\w*|conductor\w*|panelista|cantante|actriz|actor|modelo|hij[oa]|madre|padre|herman[oa]|espos[oa]|viud[oa]|pareja|amig[oa]|vecin[oa]|testigo|v[íi]ctima|informe|tema|asamblea|previsi[óo]n|obras|cuenta|balance|acta|oficio|resoluci[óo]n|decreto|sumario|querella|denuncia|citaci[óo]n|audiencia|formalizaci[óo]n|licitaci[óo]n|contrato|convenio|futures|liga|serie|torneo|final|semifinal|partido|jornada|fecha|ronda|grupo|contaminaci[óo]n|emergencia|alerta|crisis|operativo|incendio|accidente|terremoto|sismo|aluvi[óo]n|derrame|brote|desalojo|allanamiento|portonazo|encerrona|balacera|bronces|seremi|seremía|serem[íi]a|ministerio|ministra|ministro|servicio|gobierno|consejo|tribunal|juzgado|corte|fiscal[íi]a|contralor[íi]a|comisi[óo]n|direcci[óo]n|secretar[íi]a|subsecretar[íi]a|instituto|universidad|hospital|cl[íi]nica|municipalidad|municipio|intendencia|delegaci[óo]n|superintendencia|norma|ley|plan|programa|proyecto|premio|festival|copa|torneo|liga|club|empresa|sociedad|banco|grupo|canal|radio|diario|revista|portal|agencia|polic[íi]a|carabineros|ej[ée]rcito|armada|congreso|senado|c[áa]mara|partido|movimiento|fundaci[óo]n|corporaci[óo]n|centro|colegio|liceo|escuela|anglo|codelco|metro|aeropuerto|estadio|teatro|museo|parque|plaza|avenida|calle|regi[óo]n|provincia|comuna|ciudad|puerto|san|santa|santo|cerro|r[íi]o|lago|valle|villa|poblaci[óo]n|selecci[óo]n|equipo|roja|federaci[óo]n|asociaci[óo]n|sindicato|comit[ée]|junta|mesa|unidad|brigada)\b/i;
+const PREFIJO_NO_PERSONA = /^(?:(?:el|la|los|las|del|de la)\s+)?(caso|casos|ex|exesposa|expareja|expolola|expololo|pirata|banda|clan|c[áa]rtel|puente|viaducto|t[úu]nel|autopista|ruta|carretera|embalse|central|planta|terminal|estadio|aeropuerto|c[áa]mara|sala|pleno|comisi[óo]n|bancada|mesa|directorio|consorcio|holding|sociedad|fundo|predio|edificio|torre|mall|strip|hospital|cesfam|liceo|jard[íi]n|presidente|presidenta|vicepresident\w+|director\w*|gerente|alcalde|alcaldesa|diputad[oa]|senador\w*|concejal\w*|gobernador\w*|delegad[oa]|juez|jueza|abogad[oa]|doctor\w*|profesor\w*|periodista|animador\w*|conductor\w*|panelista|cantante|actriz|actor|modelo|hij[oa]|madre|padre|herman[oa]|espos[oa]|viud[oa]|pareja|amig[oa]|vecin[oa]|testigo|v[íi]ctima|informe|tema|asamblea|previsi[óo]n|obras|cuenta|balance|acta|oficio|resoluci[óo]n|decreto|sumario|querella|denuncia|citaci[óo]n|audiencia|formalizaci[óo]n|licitaci[óo]n|contrato|convenio|futures|liga|serie|torneo|final|semifinal|partido|jornada|fecha|ronda|grupo|contaminaci[óo]n|emergencia|alerta|crisis|operativo|incendio|accidente|terremoto|sismo|aluvi[óo]n|derrame|brote|desalojo|allanamiento|portonazo|encerrona|balacera|bronces|seremi|seremía|serem[íi]a|ministerio|ministra|ministro|servicio|gobierno|consejo|tribunal|juzgado|corte|fiscal[íi]a|contralor[íi]a|comisi[óo]n|direcci[óo]n|secretar[íi]a|subsecretar[íi]a|instituto|universidad|hospital|cl[íi]nica|municipalidad|municipio|intendencia|delegaci[óo]n|superintendencia|norma|ley|plan|programa|proyecto|premio|festival|copa|torneo|liga|club|empresa|sociedad|banco|grupo|canal|radio|diario|revista|portal|agencia|polic[íi]a|carabineros|ej[ée]rcito|armada|congreso|senado|c[áa]mara|partido|movimiento|fundaci[óo]n|corporaci[óo]n|centro|colegio|liceo|escuela|anglo|codelco|metro|aeropuerto|estadio|teatro|museo|parque|plaza|avenida|calle|regi[óo]n|provincia|comuna|ciudad|puerto|san|santa|santo|cerro|r[íi]o|lago|valle|villa|poblaci[óo]n|selecci[óo]n|equipo|roja|federaci[óo]n|asociaci[óo]n|sindicato|comit[ée]|junta|mesa|unidad|brigada)\b/i;
 
 /* Topónimos chilenos frecuentes que vienen en dos palabras. */
 const LUGARES = /^(viña del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata|p[ée]rez caldera|farellones|el colorado|la parva|valle nevado|portillo|cajon del maipo|caj[óo]n del maipo)$/i;
+
+/**
+ * En la farándula chilena el apodo va entre comillas en medio del nombre:
+ * Rodrigo "Gallina" Avilés, Daniela "Chilindrina" Castro. Las comillas cortan
+ * la secuencia capitalizada y el nombre se pierde o queda a medias, así que
+ * se quitan ANTES de buscar, pero solo cuando encierran una sola palabra
+ * capitalizada pegada a otra: un diálogo entrecomillado no se toca.
+ */
+function soltarApodos(t = '') {
+  return t.replace(
+    /([A-ZÁÉÍÓÚÑ][a-záéíóúñ]+)([ \u00a0]+)['\u2018\u2019"\u201c\u201d«»]([A-ZÁÉÍÓÚÑ][a-záéíóúñ]{1,14})['\u2018\u2019"\u201c\u201d«»]/g,
+    '$1$2$3');
+}
 
 /**
  * Nombres propios de persona: secuencias de palabras capitalizadas,
  * admitiendo conectores en minúscula ("Juan Pablo de la Fuente").
  */
 export function extractPeople(text = '', { min = 2 } = {}) {
-  const src = clean(text);
+  const src = soltarApodos(clean(text));
   const counts = new Map();
   // Sin "y" entre partes: "Marcelo y Camila" son dos personas, no una.
-  const rx = /\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})((?:\s+(?:de|del|la|las|los|da|di|van|von)\s+|\s+)[A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})+/g;
+  const rx = /\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})((?:[ \u00a0]+(?:de|del|la|las|los|da|di|van|von)[ \u00a0]+|[ \u00a0]+)[A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})+/g;
 
   for (const m of src.matchAll(rx)) {
     // Los apodos entre comillas ("Gallina") dejan restos pegados al apellido.
@@ -243,10 +256,13 @@ export function extractFigures(text = '') {
   return out;
 }
 
+/** Un punto al final, para que dos campos pegados no formen un nombre falso. */
+const cerrarFrase = (t = '') => (/[.!?…:»"']\s*$/.test(t) ? t : `${t}.`);
+
 /** Perfil completo de entidades de una nota. */
 export function extractEntities(item = {}) {
   const title = clean(item.title || '');
-  const text = clean([item.title, item.summary, item.body].filter(Boolean).join('\n'));
+  const text = clean([item.title, item.summary, item.body].filter(Boolean).map(cerrarFrase).join(' '));
 
   const people = extractPeople(text);
   // El protagonista: la persona nombrada en el titular, si la hay; si no, la más repetida.

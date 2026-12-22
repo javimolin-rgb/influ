@@ -914,3 +914,22 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 .cap-pos { color: var(--violet); font-variant-numeric: tabular-nums; font-weight: 700; }
 .cap-tit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cap-fecha { color: var(--txt-3); white-space: nowrap; }
+
+/* Estado de un vínculo: confirmado, presunto o desmentido. */
+.red-linea.e-presunto   { opacity: .3; stroke-dasharray: 2 5; }
+.red-linea.e-desmentido { opacity: .22; stroke-dasharray: 1 6; }
+.ley-linea.e-presunto   { border-top-style: dotted; opacity: .7; }
+
+.vinc-frase {
+  margin: var(--s-2) 0 0; font-size: var(--fs-xs); color: var(--txt-1); line-height: 1.45;
+}
+.vinc-estado {
+  display: inline-block; margin-left: 5px; padding: 1px 7px; border-radius: 99px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em;
+  background: var(--bg-4); color: var(--txt-2);
+}
+.vinc-estado.es-presunto   { background: var(--amber); color: #1a1205; }
+.vinc-estado.es-desmentido { background: var(--coral); color: #fff; }
+.vinc-estado.es-disputado  { background: var(--violet); color: #15062e; }
+.vinc.es-desmentido .vinc-nombre { text-decoration: line-through; opacity: .7; }
+.vinc.es-presunto   .vinc-frase  { color: var(--txt-2); }

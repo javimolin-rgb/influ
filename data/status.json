@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-22T02:36:56.190Z",
-  "tookMs": 23196,
+  "generated": "2026-12-22T03:27:01.987Z",
+  "tookMs": 20848,
   "sources": [
     {
       "id": "biobiochile",
@@ -9,7 +9,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.biobiochile.cl/static/google-news-sitemap.xml",
-      "newest": "2026-12-22T02:27:53.000Z"
+      "newest": "2026-12-22T03:18:53.000Z"
     },
     {
       "id": "lacuarta",
@@ -18,7 +18,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.lacuarta.com/arc/outboundfeeds/news-sitemap/?outputType=xml",
-      "newest": "2026-12-22T01:14:26.800Z"
+      "newest": "2026-12-22T03:17:18.461Z"
     },
     {
       "id": "pagina7",
@@ -27,7 +27,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.pagina7.cl/_files/sitemaps/sitemap_news.xml",
-      "newest": "2026-12-22T02:24:39.000Z"
+      "newest": "2026-12-22T03:02:31.000Z"
     },
     {
       "id": "meganoticias",
@@ -36,7 +36,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.meganoticias.cl/sitemaps/sitemap-news.xml",
-      "newest": "2026-12-22T02:27:00.000Z"
+      "newest": "2026-12-22T02:52:00.000Z"
     },
     {
       "id": "fmdos",
@@ -51,10 +51,10 @@
       "id": "elfiltrador",
       "name": "El Filtrador",
       "ok": true,
-      "count": 8,
+      "count": 9,
       "format": "sitemap",
       "endpoint": "https://elfiltrador.com/sitemap_index.xml",
-      "newest": "2026-12-22T01:30:57.000Z"
+      "newest": "2026-12-22T02:58:41.000Z"
     },
     {
       "id": "tecache",
@@ -69,10 +69,10 @@
       "id": "fotech",
       "name": "Fotech",
       "ok": true,
-      "count": 19,
+      "count": 20,
       "format": "rss",
       "endpoint": "https://www.fotech.cl/feed/",
-      "newest": "2026-12-21T22:19:09.000Z"
+      "newest": "2026-12-22T03:02:50.000Z"
     },
     {
       "id": "copuchando",

@@ -124,19 +124,37 @@ export function buildGraph(items = [], clusters = [], { minGrado = 1 } = {}) {
     for (const r of extractRelations(it)) {
       const a = clave(r.a), b = clave(r.b);
       if (a === b) continue;
-      const [k1, k2] = [a, b].sort();
+      // Al canonizar los nombres el orden alfabético puede darse vuelta, y
+      // con él la dirección: "Maripán demandó a Tuitera" no es lo mismo al
+      // revés. Por eso la dirección se gira junto con las claves.
+      const invertir = a > b;
+      const [k1, k2] = invertir ? [b, a] : [a, b];
+      const dir = r.dir ? (invertir ? (r.dir === 'ab' ? 'ba' : 'ab') : r.dir) : null;
+      const primero = r.primero ? clave(r.primero) : null;
+
       const id = `${k1}|${k2}`;
       let e = edges.get(id);
       if (!e) {
-        e = { id, a: k1, b: k2, type: r.type, weight: 0, hits: 0, evidence: r.evidence, casos: new Set(), medios: new Set() };
+        e = {
+          id, a: k1, b: k2, type: r.type, dir, estado: r.estado || 'confirmado', primero,
+          weight: 0, hits: 0, evidence: r.evidence, casos: new Set(), medios: new Set(),
+          estados: new Set(),
+        };
         edges.set(id, e);
       }
       e.weight += r.weight;
       e.hits += r.hits || 1;
       if (cl) e.casos.add(cl.id);
       e.medios.add(it.sourceName);
-      // Se queda el vínculo más específico de todos los vistos.
-      if (vinculo(r.type).peso > vinculo(e.type).peso) { e.type = r.type; e.evidence = r.evidence; }
+      e.estados.add(r.estado || 'confirmado');
+
+      // Se queda el vínculo más específico; a igualdad, el que esté confirmado.
+      const masEspecifico = vinculo(r.type).peso > vinculo(e.type).peso;
+      const igualYMasFirme = r.type === e.type && e.estado !== 'confirmado' && r.estado === 'confirmado';
+      if (masEspecifico || igualYMasFirme) {
+        e.type = r.type; e.dir = dir; e.estado = r.estado || 'confirmado';
+        e.primero = primero; e.evidence = r.evidence;
+      }
     }
   }
 
@@ -167,6 +185,9 @@ export function buildGraph(items = [], clusters = [], { minGrado = 1 } = {}) {
     .filter((e) => vivos.has(e.a) && vivos.has(e.b))
     .map((e) => ({
       id: e.id, a: e.a, b: e.b, type: e.type,
+      dir: e.dir || null, estado: e.estado || 'confirmado', primero: e.primero || null,
+      // Si un medio lo afirma y otro lo desmiente, hay que poder decirlo.
+      disputado: e.estados.size > 1,
       weight: Math.round(e.weight), hits: e.hits,
       evidence: e.evidence,
       casos: [...e.casos], nCasos: e.casos.size,

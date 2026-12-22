@@ -102,25 +102,52 @@ a B y B sigue a C, los tres son un solo relato.
 
 ## Cómo decide de qué se conocen dos personas
 
-Lee cada oración, busca dos nombres dentro de ella y clasifica por el lenguaje
-que los une. El tipo más específico gana:
+**La regla de oro: el vínculo solo cuenta si el verbo está entre los dos
+nombres.** "Pancha Merino pide disculpas a Cami Andrade tras dichos sobre la
+muerte de su padre" las relaciona por la disculpa, no por el padre: esa palabra
+viene después del segundo nombre y no cuenta.
 
 | Vínculo | Color | Se dispara con |
 |---|---|---|
 | Familia | violeta | hijo, madre, hermana, sobrino… |
-| Causa legal | ámbar | demandó, querella, tribunal, condena… |
-| Vínculo sentimental | rosa | pareja, pololeo, separación, infidelidad… |
+| Vínculo sentimental | rosa | pareja, pololeo, esposo, romance, separación… |
 | Disculpa o acercamiento | verde | se disculpó, perdón, hicieron las paces… |
-| Conflicto | coral | peleó, encaró, funó, arremetió… |
+| Causa legal | ámbar | demandó, querella, tribunal, injurias… |
+| Conflicto | coral | peleó, encaró, funó, escándalo con, papelón con… |
 | Apoyo público | verde | defendió, respaldó, felicitó… |
-| Trabajan juntos | cian | compañeros, conduce, panelista, fichó… |
+| Trabajan juntos | cian | compañeros, fichó, vuelve a, proyecto con… |
+| Nombrados juntos | gris | solo aparecen en la misma enumeración |
 | Aparecen juntos | gris punteado | no reconoció el verbo |
 
-La disculpa pesa **más** que el conflicto a propósito: si una nota dice que
-pelearon y que después se disculparon, el estado de hoy es la disculpa.
+### Las cuatro cosas que hace y un buscador de palabras no
 
-Cuando no reconoce el verbo, la línea queda **gris y punteada** y dice solo que
-aparecen juntos. Nunca inventa un vínculo que el texto no sostiene.
+**Distingue listas de relaciones.** "Luz Valdivieso, María José Prieto y Belén
+Soto le manifestaron su apoyo" es una lista de tres apoyando a una cuarta
+persona: entre ellas no hay apoyo. Solo si el verbo que sigue a la lista es
+recíproco ("Pamela y Gallina **pelearon**") la relación se aplica dentro.
+
+**Guarda la dirección, y la saca de la preposición.** "Maripán presentó una
+querella **contra** Tuitera" va en un sentido; "terminó con disculpas públicas
+**de** Maripán" va en el otro, porque el que se disculpa viene después del "de".
+
+**Marca el estado.** La Guía lo pide y aquí está codificado:
+
+- **presunto** — la nota dice "habría", "supuesto", "trascendió" o lo da como
+  rumor. La línea del mapa sale semitransparente y pesa 30% menos.
+- **desmentido** — alguien lo niega en la propia nota. "Camila Andrade salió a
+  desmentir supuesto romance con Marcelo Salas" queda registrado como romance
+  **desmentido**, no como romance.
+- **disputado** — un medio lo afirma y otro lo niega. Se avisa.
+
+**No afirma disparates por tipo de entidad.** Un canal no es pariente de nadie
+ni se reconcilia con nadie; si un lado no es una persona, el vínculo baja a
+"trabajan juntos". Y el que ataca tiene que ser alguien: "Moulian arremetió
+contra Gran Hermano" vale, "Once Stream peleó con Pamela" es un cruce de
+nombres y se descarta.
+
+Un vínculo estrecho (familia, romance, disculpa, causa legal) **no se reparte a
+una lista entera**: se aplica solo a los nombres que tocan el verbo. "X, esposo
+de López, Gutiérrez precisó…" casa a X con López, no con Gutiérrez.
 
 ---
 
@@ -230,6 +257,12 @@ Para apagar un medio sin borrarlo: `"enabled": false`.
   repetido, agrégalo al filtro en `assets/js/analysis/entities.js`.
 - El mapa muestra como máximo 60 nombres a la vez (70 al enfocar a alguien).
   Con más, deja de leerse. El control de **fuerza mínima** sube ese corte.
+- Cerca de un tercio de los vínculos quedan como "aparecen juntos" o
+  "nombrados juntos". Es a propósito: **se prefiere no decir nada antes que
+  decir algo falso.** Si el motor no encuentra el verbo entre los dos nombres,
+  no inventa la relación.
+- Cuando entre dos nombres se cuela un tercero, el vínculo puede saltar al
+  nombre equivocado. Los filtros bajan mucho ese caso, pero no a cero.
 
 ---
 
