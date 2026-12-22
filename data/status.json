@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-22T03:42:53.068Z",
-  "tookMs": 33083,
+  "generated": "2026-12-22T08:57:51.102Z",
+  "tookMs": 19362,
   "sources": [
     {
       "id": "biobiochile",
@@ -9,7 +9,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.biobiochile.cl/static/google-news-sitemap.xml",
-      "newest": "2026-12-22T03:35:19.000Z"
+      "newest": "2026-12-22T08:54:43.000Z"
     },
     {
       "id": "lacuarta",
@@ -36,14 +36,16 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.meganoticias.cl/sitemaps/sitemap-news.xml",
-      "newest": "2026-12-22T02:52:00.000Z"
+      "newest": "2026-12-22T07:04:00.000Z"
     },
     {
       "id": "fmdos",
       "name": "FMDos",
-      "ok": false,
-      "count": 0,
-      "error": "https://www.fmdos.cl/feed/ → No se pudo leer https://www.fmdos.cl/feed/"
+      "ok": true,
+      "count": 32,
+      "format": "rss",
+      "endpoint": "https://www.fmdos.cl/feed/",
+      "newest": "2026-12-21T21:48:09.000Z"
     },
     {
       "id": "elfiltrador",
@@ -52,22 +54,22 @@
       "count": 9,
       "format": "sitemap",
       "endpoint": "https://elfiltrador.com/sitemap_index.xml",
-      "newest": "2026-12-22T02:58:41.000Z"
+      "newest": "2026-12-22T04:12:59.000Z"
     },
     {
       "id": "tecache",
       "name": "Te Caché",
       "ok": true,
-      "count": 12,
+      "count": 8,
       "format": "rss",
       "endpoint": "https://tecache.cl/feed/",
-      "newest": "2026-12-21T19:17:33.000Z"
+      "newest": "2026-12-22T03:09:23.000Z"
     },
     {
       "id": "fotech",
       "name": "Fotech",
       "ok": true,
-      "count": 20,
+      "count": 13,
       "format": "rss",
       "endpoint": "https://www.fotech.cl/feed/",
       "newest": "2026-12-22T03:02:50.000Z"
@@ -76,7 +78,7 @@
       "id": "copuchando",
       "name": "Copuchando",
       "ok": true,
-      "count": 10,
+      "count": 5,
       "format": "rss",
       "endpoint": "https://copuchando.cl/feed/",
       "newest": "2026-12-22T00:45:24.000Z"
@@ -102,9 +104,11 @@
     {
       "id": "malaespina",
       "name": "Mala Espina",
-      "ok": false,
-      "count": 0,
-      "error": "https://malaespina.cl/feed/ → No se pudo leer https://malaespina.cl/feed/"
+      "ok": true,
+      "count": 7,
+      "format": "rss",
+      "endpoint": "https://malaespina.cl/feed/",
+      "newest": "2026-12-21T21:20:15.000Z"
     },
     {
       "id": "24horas",
