@@ -8,14 +8,14 @@
  */
 import { h, icon, mount, copy, toast } from '../core/dom.js';
 import { state } from '../core/store.js';
-import { tokenSet, containment } from '../analysis/text.js';
+import { repiteTitular } from '../analysis/text.js';
 import { relativeLabel, longDate } from '../analysis/dates.js';
 import { vinculo } from '../analysis/relations.js';
 
 const ESTADOS = {
   viva: { label: 'Viva', nota: 'se movió en las últimas 12 horas' },
   enfriando: { label: 'Enfriando', nota: 'sin novedades hace más de medio día' },
-  cerrada: { label: 'Cerrada', nota: 'lleva días sin capítulos nuevos' },
+  cerrada: { label: 'Cerrada', nota: 'lleva días sin momentos nuevos' },
 };
 
 let filtro = 'todas';
@@ -64,16 +64,9 @@ export function renderHistorias(root) {
             h('span', { class: 'cob-n' }, String(coberturas.length))),
           h('p', { class: 'cob-nota' },
             'Esto todavía no es una historia: es un solo hecho que varias redacciones están contando al mismo tiempo. ',
-            'Si mañana aparece un capítulo nuevo, sube a la lista de arriba.'),
+            'Si mañana aparece un momento nuevo, sube a la lista de arriba.'),
           h('div', { class: 'cob-lista' }, coberturas.map((x) => filaCobertura(x))))
       : null);
-}
-
-/** ¿El resumen es el titular otra vez? */
-function repiteTitular(central, titulo) {
-  if (!central) return true;
-  const a = tokenSet(central), b = tokenSet(titulo);
-  return containment(a, b) > 0.8 || containment(b, a) > 0.8;
 }
 
 /** Un hecho con cobertura múltiple: compacto, sin fingir que es una secuencia. */

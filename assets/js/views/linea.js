@@ -3,7 +3,7 @@
  *
  * Todo lo que pasó, en orden, sobre un eje de horas. Sirve para dos cosas:
  * ver de un vistazo a qué hora se movió el día, y seguir una historia
- * concreta capítulo a capítulo sin perder la referencia temporal.
+ * concreta momento a momento sin perder la referencia temporal.
  */
 import { h, icon, mount, copy } from '../core/dom.js';
 import { state } from '../core/store.js';
@@ -12,6 +12,25 @@ import { relativeLabel, longDate } from '../analysis/dates.js';
 const HEATS = ['ardiendo', 'caliente', 'tibio', 'frio'];
 let rango = 24;          // horas hacia atrás
 let soloHistorias = false;
+let area = 'todas';
+
+const AREAS = {
+  todas: 'Todo', famosos: 'Famosos y redes', realities: 'Realities',
+  tv: 'TV y rating', musica: 'Música', judicial: 'Judicial',
+  actualidad: 'Actualidad', internacional: 'Internacional',
+};
+const ESPECTACULO = ['famosos', 'realities', 'tv', 'musica'];
+
+/** Los casos que pasan todo menos el filtro que se está contando. */
+function pasan(feed, enHistoria, { rango: hrs, area: ar, soloHistorias: soloH }) {
+  const corte = Date.now() - hrs * 3600000;
+  return (feed.clusters || []).filter((c) => {
+    if (new Date(c.latest).getTime() < corte) return false;
+    if (ar === 'espectaculos' ? !ESPECTACULO.includes(c.area) : ar !== 'todas' && c.area !== ar) return false;
+    if (soloH && !enHistoria[c.id]) return false;
+    return true;
+  });
+}
 
 export function renderLinea(root, historiaId = null) {
   const feed = state.feed;
@@ -23,14 +42,14 @@ export function renderLinea(root, historiaId = null) {
   const items = new Map((feed.items || []).map((i) => [i.id, i]));
   const enHistoria = feed.enHistoria || {};
 
-  let casos = (feed.clusters || []).slice();
+  let casos;
   if (historia) {
-    const ids = new Set(historia.capitulos.map((c) => c.clusterId));
-    casos = casos.filter((c) => ids.has(c.id));
+    // Un momento puede abarcar varios casos: con clusterId a secas se perdían
+    // los demás y la historia salía más corta de lo que es.
+    const ids = new Set(historia.capitulos.flatMap((c) => c.clusterIds || [c.clusterId]));
+    casos = (feed.clusters || []).filter((c) => ids.has(c.id));
   } else {
-    const corte = Date.now() - rango * 3600000;
-    casos = casos.filter((c) => new Date(c.latest).getTime() >= corte);
-    if (soloHistorias) casos = casos.filter((c) => enHistoria[c.id]);
+    casos = pasan(feed, enHistoria, { rango, area, soloHistorias });
   }
   casos.sort((a, b) => new Date(b.latest) - new Date(a.latest));
 
@@ -44,12 +63,20 @@ export function renderLinea(root, historiaId = null) {
 
   mount(root,
     cabecera(historia),
-    historia ? null : controles(() => renderLinea(root, historiaId), feed),
+    historia ? null : controles(() => renderLinea(root, historiaId), feed, enHistoria),
     casos.length
       ? h('div', { class: 'tl-wrap' }, [...porDia.values()].map((dia) => bloqueDia(dia, items, enHistoria, historia)))
       : h('div', { class: 'empty' },
           h('p', {}, 'Nada en esta ventana de tiempo.'),
-          h('button', { class: 'btn', onclick: () => { rango = 72; soloHistorias = false; renderLinea(root, historiaId); } }, 'Ampliar a 3 días')));
+          h('button', { class: 'btn', onclick: () => { rango = 168; soloHistorias = false; area = 'todas'; renderLinea(root, historiaId); } }, 'Soltar los filtros')));
+}
+
+/** Cuánto duró la historia, en palabras que signifiquen algo. */
+function lapso(horas) {
+  if (!horas || horas < 1) return 'en menos de una hora';
+  if (horas === 1) return 'en una hora';
+  if (horas < 48) return `a lo largo de ${horas} horas`;
+  return `a lo largo de ${Math.round(horas / 24)} días`;
 }
 
 function cabecera(historia) {
@@ -57,23 +84,44 @@ function cabecera(historia) {
     return h('header', { class: 'vista-head' },
       h('a', { class: 'volver', href: '#/historias' }, icon('x'), 'Todas las historias'),
       h('h1', {}, historia.titulo),
-      h('p', { class: 'lead' }, `${historia.capitulos.length} capítulos a lo largo de ${historia.horas < 48 ? `${historia.horas} horas` : `${Math.round(historia.horas / 24)} días`}. ${historia.razon}`));
+      h('p', { class: 'lead' }, `${historia.capitulos.length} momentos ${lapso(historia.horas)}. ${historia.razon}`));
   }
   return h('header', { class: 'vista-head' },
     h('h1', {}, 'Línea de tiempo'),
-    h('p', { class: 'lead' }, 'Todo en orden de llegada. El punto de color dice qué tan caliente está cada caso, y la etiqueta morada marca los que son capítulo de una historia más larga.'));
+    h('p', { class: 'lead' }, 'Todo en orden de llegada, agrupado por hora. El punto de color dice qué tan caliente está cada caso, y la etiqueta morada marca los que son momento de una historia más larga.'));
 }
 
-function controles(redibujar, feed) {
-  const n = Object.keys(feed.enHistoria || {}).length;
+function controles(redibujar, feed, enHistoria) {
+  const cuenta = (patch) => pasan(feed, enHistoria, { rango, area, soloHistorias, ...patch }).length;
+
+  // Antes los rangos no decían nada y varios daban lo mismo: con un feed de
+  // un día, "3 días" y "Semana" devuelven exactamente los mismos casos.
+  const rangos = [[6, '6 h'], [12, '12 h'], [24, '24 h'], [72, '3 días'], [168, 'Semana']]
+    .map(([v, l]) => ({ v, l, n: cuenta({ rango: v }) }));
+  const utiles = rangos.filter((r, i) => i === 0 || r.n > rangos[i - 1].n || r.v === rango);
+
+  const areas = [['todas', AREAS.todas], ['espectaculos', 'Solo espectáculos'],
+    ...Object.entries(AREAS).filter(([k]) => k !== 'todas')]
+    .map(([k, l]) => ({ k, l, n: cuenta({ area: k }) }))
+    .filter((a) => a.n > 0 || a.k === area);
+
+  const nHist = cuenta({ soloHistorias: true });
+
   return h('div', { class: 'tl-controles' },
     h('div', { class: 'chips' },
-      [[6, 'Últimas 6 h'], [12, '12 h'], [24, '24 h'], [72, '3 días'], [168, 'Semana']].map(([v, l]) =>
-        h('button', { class: `chip${rango === v ? ' chip-on' : ''}`, onclick: () => { rango = v; redibujar(); } }, l))),
-    n > 0 && h('button', {
+      utiles.map(({ v, l, n }) => h('button', {
+        class: `chip${rango === v ? ' chip-on' : ''}`,
+        onclick: () => { rango = v; redibujar(); },
+      }, l, h('span', { class: 'chip-count' }, String(n))))),
+    h('div', { class: 'chips' },
+      areas.map(({ k, l, n }) => h('button', {
+        class: `chip${area === k ? ' chip-on' : ''}`,
+        onclick: () => { area = k; redibujar(); },
+      }, l, h('span', { class: 'chip-count' }, String(n))))),
+    nHist > 0 && h('button', {
       class: `chip${soloHistorias ? ' chip-on' : ''}`,
       onclick: () => { soloHistorias = !soloHistorias; redibujar(); },
-    }, icon('historia'), `Solo capítulos de historias (${n})`));
+    }, icon('historia'), `Solo lo que sigue una historia (${nHist})`));
 }
 
 function bloqueDia({ fecha, casos }, items, enHistoria, historia) {
@@ -83,9 +131,28 @@ function bloqueDia({ fecha, casos }, items, enHistoria, historia) {
   const esAyer = fecha.toDateString() === ayer.toDateString();
   const etiqueta = esHoy ? 'Hoy' : esAyer ? 'Ayer' : fecha.toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
 
+  // La vista existe para ver a qué hora se movió el día, pero agrupaba solo
+  // por día: con un feed de 24 horas era una lista plana de 130 titulares.
+  const porHora = new Map();
+  for (const c of casos) {
+    const hh = new Date(c.latest).getHours();
+    if (!porHora.has(hh)) porHora.set(hh, []);
+    porHora.get(hh).push(c);
+  }
+  const horas = [...porHora.entries()].sort((a, b) => b[0] - a[0]);
+  const pico = Math.max(...horas.map(([, cs]) => cs.length), 1);
+
   return h('section', { class: 'tl-dia' },
-    h('h2', { class: 'tl-fecha' }, h('span', {}, etiqueta), h('span', { class: 'tl-conteo' }, `${casos.length} caso${casos.length > 1 ? 's' : ''}`)),
-    h('ol', { class: 'tl' }, casos.map((c) => fila(c, items, enHistoria, historia))));
+    h('h2', { class: 'tl-fecha' },
+      h('span', {}, etiqueta),
+      h('span', { class: 'tl-conteo' }, `${casos.length} caso${casos.length > 1 ? 's' : ''}`)),
+    horas.map(([hh, cs]) => h('div', { class: 'tl-hora-bloque' },
+      h('h3', { class: 'tl-hora-tit' },
+        h('span', { class: 'tl-hh' }, `${String(hh).padStart(2, '0')}:00`),
+        // Una barra proporcional deja ver de un vistazo cuándo se movió el día.
+        h('span', { class: 'tl-barra', style: { width: `${Math.round((cs.length / pico) * 100)}%` } }),
+        h('span', { class: 'tl-hora-n' }, String(cs.length))),
+      h('ol', { class: 'tl' }, cs.map((c) => fila(c, items, enHistoria, historia))))));
 }
 
 function fila(c, items, enHistoria, historia) {
@@ -93,19 +160,22 @@ function fila(c, items, enHistoria, historia) {
   if (!lead) return null;
   const hora = new Date(c.latest).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
   const hist = enHistoria[c.id];
-  const cap = historia?.capitulos.find((x) => x.clusterId === c.id);
+  const cap = historia?.capitulos.find((x) => (x.clusterIds || [x.clusterId]).includes(c.id));
 
   return h('li', { class: `tl-item heat-${c.heat}` },
     h('div', { class: 'tl-eje' },
       h('time', { class: 'tl-hora', datetime: c.latest }, hora),
       h('span', { class: `tl-punto p-${c.heat}` })),
     h('div', { class: 'tl-card' },
-      cap && h('span', { class: 'cap-n' }, `Capítulo ${cap.n} de ${historia.capitulos.length}`),
+      cap && h('span', { class: 'cap-n' }, `Momento ${cap.n} de ${historia.capitulos.length}`),
       h('a', { class: 'tl-tit', href: `#/caso/${c.id}` }, lead.title),
       lead.brief?.central && h('p', { class: 'tl-central' }, lead.brief.central),
       h('p', { class: 'tl-meta' },
         h('span', { class: `tag t-${lead.sourceTrust}` }, lead.sourceName),
-        c.size > 1 ? h('span', { class: 'chip chip-xs' }, `${c.size} medios`) : null,
-        c.independentGroups >= 2 ? h('span', { class: 'ok-pill' }, `${c.independentGroups} grupos`) : h('span', { class: 'warn-pill' }, 'una sola fuente'),
-        !historia && hist ? h('a', { class: 'hist-pill', href: `#/linea/${hist.id}` }, icon('historia'), `${hist.titulo} · cap. ${hist.n}/${hist.total}`) : null)));
+        // "2 medios" junto a "una sola fuente" se leía como una contradicción;
+        // son dos medios del mismo dueño, y así se dice.
+        c.independentGroups >= 2
+          ? h('span', { class: 'ok-pill' }, `${c.independentGroups} grupos independientes`)
+          : h('span', { class: 'warn-pill' }, c.size > 1 ? `${c.size} medios, un solo grupo` : 'una sola fuente'),
+        !historia && hist ? h('a', { class: 'hist-pill', href: `#/linea/${hist.id}` }, icon('historia'), `${hist.titulo} · momento ${hist.n}/${hist.total}`) : null)));
 }

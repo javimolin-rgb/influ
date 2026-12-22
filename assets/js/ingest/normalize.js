@@ -42,6 +42,28 @@ export function scrubChrome(text = '') {
   return t.replace(/\s*\.\s*\./g, '.').replace(/\s{2,}/g, ' ').trim();
 }
 
+/**
+ * Deja el texto en la última frase completa.
+ *
+ * Varios feeds cortan el resumen a un número de caracteres, así que llega
+ * partido: "...la última Superluna de 2026, un fenómeno que". Al pegarle
+ * después una frase del cuerpo quedaba un resumen que se contradecía solo:
+ * "un fenómeno que La última Superluna de 2026 se verá la noche del 23...".
+ */
+export function cerrarEnFrase(t = '') {
+  const s2 = String(t).trim();
+  if (!s2) return '';
+  if (/[.!?…»"']$/.test(s2)) return s2;
+  // Un corte deja puntos suspensivos o una palabra a medias; se vuelve al
+  // último punto que cierre una frase de verdad.
+  const corte = Math.max(s2.lastIndexOf('. '), s2.lastIndexOf('! '), s2.lastIndexOf('? '));
+  // Se conserva lo que haya antes del último punto, si queda algo que valga.
+  if (corte >= 0 && corte + 1 >= 30) return s2.slice(0, corte + 1).trim();
+  // Sin ninguna frase completa, es preferible no tener resumen que tener uno
+  // que termina en "un fenómeno que".
+  return '';
+}
+
 /** Dominio sin www, para mostrar. */
 export function prettyHost(u) {
   try { return new URL(u).host.replace(/^www\./, ''); } catch { return ''; }
@@ -96,10 +118,11 @@ export function normalizeItem(raw, source, groups = {}) {
   const title = quitarFirma(clean(stripHtml(raw.title || titleFromSlug(url) || '')), source);
   if (!title || title.length < 12 || TITULO_EXCLUIR.test(title)) return null;
 
-  const summaryRaw = raw.summary ? scrubChrome(stripHtml(raw.summary)) : '';
+  const summaryRaw = raw.summary ? cerrarEnFrase(scrubChrome(stripHtml(raw.summary))) : '';
   const bodyRaw = raw.body ? scrubChrome(stripHtml(raw.body)) : '';
   // Muchos feeds repiten el resumen dentro del cuerpo; nos quedamos con el más largo.
-  const summary = clean(summaryRaw && summaryRaw !== bodyRaw ? summaryRaw : truncate(bodyRaw, 300));
+  // El recorte del cuerpo también parte frases: se cierra en la última entera.
+  const summary = clean(summaryRaw && summaryRaw !== bodyRaw ? summaryRaw : cerrarEnFrase(truncate(bodyRaw, 300)));
   const body = clean(bodyRaw.length > summaryRaw.length ? bodyRaw : '');
 
   const group = groups[source.group];

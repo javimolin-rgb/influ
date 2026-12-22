@@ -1115,3 +1115,27 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   color: var(--txt-3); font-size: var(--fs-xs); font-weight: 650;
   margin-left: var(--s-2); align-self: center;
 }
+
+/* Línea de tiempo: bloques por hora con barra proporcional. */
+.tl-hora-bloque { margin-bottom: var(--s-4); }
+.tl-hora-tit {
+  display: flex; align-items: center; gap: var(--s-2);
+  margin: 0 0 var(--s-2); font-size: var(--fs-xs); font-weight: 700;
+  color: var(--txt-3); letter-spacing: .04em;
+}
+.tl-hh { font-variant-numeric: tabular-nums; flex: none; }
+.tl-barra {
+  height: 4px; border-radius: 99px; max-width: 220px;
+  background: color-mix(in oklab, var(--v-coral) 55%, transparent);
+}
+.tl-hora-n { font-variant-numeric: tabular-nums; flex: none; }
+
+/* Línea de tiempo: filas compactas. Es para barrer, no para leer. */
+.tl-item { padding-block: var(--s-2); }
+.tl-card .tl-central {
+  display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1;
+  -webkit-box-orient: vertical; overflow: hidden;
+  margin: 2px 0 4px; font-size: var(--fs-sm); color: var(--txt-3);
+}
+.tl-card .tl-tit { font-size: var(--fs-md); line-height: 1.3; }
+.tl-card .tl-meta { margin: 4px 0 0; gap: 6px; }

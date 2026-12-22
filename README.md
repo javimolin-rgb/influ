@@ -304,6 +304,23 @@ recuerda el último caso: si recargas, sigues donde ibas.
 
 ---
 
+## La línea de tiempo
+
+Existe para dos cosas: ver **a qué hora se movió el día** y seguir una
+historia momento a momento.
+
+- Se agrupa **por hora**, con una barra proporcional al lado: antes era una
+  lista plana de 130 titulares y no se veía ningún pico.
+- Los rangos llevan su número al lado, y los que no añaden nada no aparecen:
+  con un feed de un día, «3 días» y «Semana» devolvían exactamente lo mismo
+  que «24 h».
+- Tiene filtro de área, igual que el radar. Sin él había que recorrer 190
+  casos para encontrar los 78 de farándula.
+- Las filas son compactas a propósito: aquí se barre, se lee en el caso.
+
+En toda la plataforma un tramo de una historia se llama **momento**, no
+capítulo. Antes cada vista usaba una palabra distinta.
+
 ## Cómo publicarlo en GitHub Pages
 
 1. **Settings → Pages**

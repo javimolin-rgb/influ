@@ -17,7 +17,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { fetchText, pool, sleep, UA } from '../assets/js/ingest/fetcher.js';
-import { loadEndpoint, dedupeItems, scrubChrome } from '../assets/js/ingest/normalize.js';
+import { loadEndpoint, dedupeItems, scrubChrome, cerrarEnFrase } from '../assets/js/ingest/normalize.js';
 import { parseArticleHtml } from '../assets/js/ingest/parsers.js';
 import { stripHtml, clean, truncate } from '../assets/js/analysis/text.js';
 import { buildBrief, buildTimeline } from '../assets/js/analysis/extract.js';
@@ -124,7 +124,7 @@ async function main() {
           if (item.titleFromSlug && art.title) { item.title = clean(stripHtml(art.title)); item.titleFromSlug = false; }
           // El JSON-LD de algunos medios trae la descripción con etiquetas
           // dentro, y sin stripHtml salían impresas en la tarjeta.
-          if (!item.summary && art.summary) item.summary = scrubChrome(clean(stripHtml(art.summary)));
+          if (!item.summary && art.summary) item.summary = cerrarEnFrase(scrubChrome(clean(stripHtml(art.summary)))) || null;
           if (!item.image && art.image) item.image = art.image;
           if (!item.author && art.author) item.author = clean(stripHtml(art.author));
           if (!item.published && art.published) item.published = art.published;
@@ -189,9 +189,14 @@ async function main() {
   // Índice liviano para que la ficha de un caso sepa a qué historia pertenece
   // sin tener que cargar el archivo completo de la red.
   const enHistoria = {};
-  for (const h of historias) {
+  // Una cobertura es un solo momento contado por varios medios, no una
+  // historia que avanza: marcarla dejaba etiquetas de "capítulo 1 de 1".
+  for (const h of historias.filter((x) => x.tipo !== 'cobertura')) {
     for (const c of h.capitulos) {
-      enHistoria[c.clusterId] = { id: h.id, titulo: h.titulo, n: c.n, total: h.capitulos.length, estado: h.estado };
+      // Un momento puede abarcar varios casos.
+      for (const id of (c.clusterIds || [c.clusterId])) {
+        enHistoria[id] = { id: h.id, titulo: h.titulo, n: c.n, total: h.capitulos.length, estado: h.estado };
+      }
     }
   }
 

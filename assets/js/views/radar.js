@@ -8,7 +8,7 @@ import { state, set, itemPorId, relacionadosDe, esVisto, esFavorito, toggleFavor
 import { relativeLabel } from '../analysis/dates.js';
 import { HEAT } from '../analysis/score.js';
 import { VERDICTS } from '../analysis/signals.js';
-import { tokenSet, containment } from '../analysis/text.js';
+import { repiteTitular } from '../analysis/text.js';
 
 const AREAS = {
   todas:        'Todo',
@@ -76,14 +76,6 @@ function conteosPorArea() {
   for (const c of visibles) out[c.area] = (out[c.area] || 0) + 1;
   out.todas = visibles.length;
   return out;
-}
-
-/** Un resumen que solo repite el titular ocupa espacio y no aporta nada. */
-function repiteTitular(central, titulo) {
-  if (!central) return true;
-  const a = tokenSet(central), b = tokenSet(titulo);
-  if (!a.size || !b.size) return true;
-  return containment(a, b) > 0.8 || containment(b, a) > 0.8;
 }
 
 /** Si el caso es un momento de una historia en curso, cuál y cuál momento. */

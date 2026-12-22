@@ -209,8 +209,8 @@ function agendar(item, cluster) {
 
 
 /**
- * Si el caso es capítulo de una historia más larga, lo dice arriba de todo y
- * deja a mano los capítulos de antes y de después. Grabar el capítulo 4 sin
+ * Si el caso es momento de una historia más larga, lo dice arriba de todo y
+ * deja a mano los momentos de antes y de después. Grabar el momento 4 sin
  * saber qué pasó en el 1 es la forma más rápida de decir algo desactualizado.
  */
 function tiraHistoria(cluster) {
@@ -224,7 +224,7 @@ function tiraHistoria(cluster) {
   return h('div', { class: 'caso-hist' },
     h('div', { class: 'caso-hist-top' },
       icon('historia'),
-      h('span', {}, 'Capítulo ', h('b', {}, String(marca.n)), ' de ', h('b', {}, String(marca.total)), ' de una historia en curso: '),
+      h('span', {}, 'Momento ', h('b', {}, String(marca.n)), ' de ', h('b', {}, String(marca.total)), ' de una historia en curso: '),
       h('a', { href: `#/linea/${marca.id}` }, marca.titulo)),
     h4 ? h('ol', { class: 'caso-hist-caps' }, h4.capitulos.map((c) =>
       h('li', { class: (c.clusterIds || [c.clusterId]).includes(cluster.id) ? 'aqui' : '' },

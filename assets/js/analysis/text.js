@@ -165,3 +165,16 @@ export function titleCore(title = '') {
     .replace(/^\s*(ÚLTIMA HORA|URGENTE|EXCLUSIVO|EN VIVO|VIDEO|FOTOS?|OFICIAL)\s*[:|\-–—]\s*/i, '')
     .replace(/\s*[|·–—-]\s*[^|·–—-]{0,30}$/, ''));
 }
+
+/**
+ * ¿El resumen solo repite el titular?
+ *
+ * Varios medios ponen la bajada igual al título. Mostrar las dos cosas gasta
+ * media tarjeta para no decir nada nuevo.
+ */
+export function repiteTitular(central, titulo) {
+  if (!central) return true;
+  const a = tokenSet(central), b = tokenSet(titulo);
+  if (!a.size || !b.size) return true;
+  return containment(a, b) > 0.8 || containment(b, a) > 0.8;
+}
