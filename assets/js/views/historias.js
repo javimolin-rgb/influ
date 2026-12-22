@@ -8,6 +8,7 @@
  */
 import { h, icon, mount, copy, toast } from '../core/dom.js';
 import { state } from '../core/store.js';
+import { tokenSet, containment } from '../analysis/text.js';
 import { relativeLabel, longDate } from '../analysis/dates.js';
 import { vinculo } from '../analysis/relations.js';
 
@@ -28,12 +29,16 @@ export function renderHistorias(root) {
   }
 
   const todas = red.historias || [];
-  const lista = filtro === 'todas' ? todas : todas.filter((x) => x.estado === filtro);
+  const avanzan = todas.filter((x) => x.tipo !== 'cobertura');
+  const repiten = todas.filter((x) => x.tipo === 'cobertura');
+  const porEstado = (xs) => (filtro === 'todas' ? xs : xs.filter((x) => x.estado === filtro));
+  const lista = porEstado(avanzan);
+  const coberturas = porEstado(repiten);
 
   mount(root,
     cabecera(),
     h('div', { class: 'chips filtros' },
-      [['todas', `Todas ${todas.length}`],
+      [['todas', `Todas ${avanzan.length + repiten.length}`],
        ['viva', `Vivas ${todas.filter((x) => x.estado === 'viva').length}`],
        ['enfriando', `Enfriando ${todas.filter((x) => x.estado === 'enfriando').length}`],
        ['cerrada', `Cerradas ${todas.filter((x) => x.estado === 'cerrada').length}`]]
@@ -41,21 +46,66 @@ export function renderHistorias(root) {
           class: `chip${filtro === id ? ' chip-on' : ''}`,
           onclick: () => { filtro = id; renderHistorias(root); },
         }, label))),
+
     lista.length
       ? h('div', { class: 'hist-lista' }, lista.map((hh) => tarjeta(hh)))
       : h('div', { class: 'empty' },
-          h('p', {}, 'Todavía no hay hilos con esa condición.'),
-          h('p', { class: 'muted' }, 'Una historia necesita al menos dos casos que compartan protagonistas. Con el feed recién recolectado puede tomar unas horas.')));
+          h('p', {}, 'Ninguna historia tiene todavía dos momentos distintos.'),
+          h('p', { class: 'muted' },
+            'Una historia es una secuencia: pasó algo, después pasó otra cosa. Eso toma días, y el radar lleva poco recolectando. ',
+            'Abajo están los hechos que hoy cubren varios medios a la vez: son los candidatos a convertirse en historia.')),
+
+    // Un hecho que cubren varios medios no es una secuencia, pero sí es la
+    // señal de que algo está pegando ahora. Va aparte, no mezclado.
+    coberturas.length
+      ? h('section', { class: 'cob-bloque' },
+          h('h2', { class: 'cob-titulo' },
+            icon('radar'), `Un hecho, varios medios `,
+            h('span', { class: 'cob-n' }, String(coberturas.length))),
+          h('p', { class: 'cob-nota' },
+            'Esto todavía no es una historia: es un solo hecho que varias redacciones están contando al mismo tiempo. ',
+            'Si mañana aparece un capítulo nuevo, sube a la lista de arriba.'),
+          h('div', { class: 'cob-lista' }, coberturas.map((x) => filaCobertura(x))))
+      : null);
+}
+
+/** ¿El resumen es el titular otra vez? */
+function repiteTitular(central, titulo) {
+  if (!central) return true;
+  const a = tokenSet(central), b = tokenSet(titulo);
+  return containment(a, b) > 0.8 || containment(b, a) > 0.8;
+}
+
+/** Un hecho con cobertura múltiple: compacto, sin fingir que es una secuencia. */
+function filaCobertura(x) {
+  const c = x.capitulos[0];
+  return h('article', { class: 'cob' },
+    h('div', { class: 'cob-cab' },
+      c.quePaso && h('span', { class: `tag hecho-${c.hecho}` }, c.quePaso),
+      h('span', { class: `tag tag-solid est-${x.estado}` }, ESTADOS[x.estado].label),
+      h('span', { class: 'cob-medios' }, `${c.nMedios} medio${c.nMedios > 1 ? 's' : ''}`),
+      c.gruposIndependientes >= 2 ? h('span', { class: 'ok-pill' }, `${c.gruposIndependientes} grupos`) : ''),
+    h('a', { class: 'cob-tit', href: `#/caso/${c.clusterId}` }, c.titulo),
+    // Varios medios abren la nota repitiendo el titular: mostrarlo dos veces
+    // no agrega nada y hace parecer que hay más texto del que hay.
+    repiteTitular(c.central, c.titulo) ? null : h('p', { class: 'cob-central' }, c.central),
+    c.otrosTitulares?.length
+      ? h('details', { class: 'cob-otros' },
+          h('summary', {}, `Cómo lo titularon los otros ${c.otrosTitulares.length}`),
+          h('ul', {}, c.otrosTitulares.map((o) =>
+            h('li', {}, h('span', { class: 'cob-medio' }, o.medio), ' ', o.titulo))))
+      : null);
 }
 
 function cabecera() {
-  const n = state.red?.historias?.length || 0;
+  const todas = state.red?.historias || [];
+  const n = todas.filter((x) => x.tipo !== 'cobertura').length;
   return h('header', { class: 'vista-head' },
     h('h1', {}, 'Historias'),
     h('p', { class: 'lead' },
-      n ? `${n} relatos en curso. ` : '',
-      'Cada uno junta varios casos que son capítulos de lo mismo: misma gente, mismo tema, días distintos. ',
-      'Abajo de cada título está por qué la plataforma los encadenó.'));
+      n ? `${n} ${n === 1 ? 'historia avanza' : 'historias avanzan'}. ` : '',
+      'Una historia es una secuencia de momentos: pasó algo, después pasó otra cosa. ',
+      'Cuatro medios contando el mismo despido son un momento, no cuatro: la plataforma los junta y dice qué pasó en cada uno.'));
 }
 
 function tarjeta(x) {
@@ -67,7 +117,7 @@ function tarjeta(x) {
       h('div', {},
         h('span', { class: `tag tag-solid est-${x.estado}` }, ESTADOS[x.estado].label),
         h('span', { class: 'hist-meta' },
-          `${x.capitulos.length} capítulos · ${x.notas} notas · ${x.horas < 48 ? `${x.horas} h` : `${Math.round(x.horas / 24)} días`}`)),
+          `${x.capitulos.length} momento${x.capitulos.length > 1 ? 's' : ''} · ${x.notas} notas · ${x.horas < 48 ? `${x.horas} h` : `${Math.round(x.horas / 24)} días`}`)),
       h('button', {
         class: 'btn btn-sm', title: 'Copiar el hilo completo como texto',
         onclick: () => copy(texto(x), 'Hilo copiado'),
@@ -81,13 +131,15 @@ function tarjeta(x) {
       h('li', { class: 'hilo-cap' },
         h('span', { class: 'hilo-n' }, String(c.n)),
         h('div', { class: 'hilo-cuerpo' },
+          // Lo primero es QUÉ pasó en este momento, no el titular de un medio.
+          c.quePaso && h('span', { class: `tag hecho-${c.hecho}` }, c.quePaso),
           h('a', { class: 'hilo-tit', href: `#/caso/${c.clusterId}` }, c.titulo),
           h('p', { class: 'hilo-meta' },
             h('time', { datetime: c.cuando }, longDate(c.cuando)),
-            ' · ', c.medio,
-            c.notas > 1 ? ` · ${c.notas} medios` : '',
+            ' · ', `${c.nMedios} medio${c.nMedios > 1 ? 's' : ''}`,
+            c.nMedios > 1 ? h('span', { class: 'hilo-medios' }, c.medios.slice(0, 4).join(', ')) : h('span', { class: 'hilo-medios' }, c.medio),
             c.gruposIndependientes >= 2 ? h('span', { class: 'ok-pill' }, `${c.gruposIndependientes} grupos`) : ''),
-          i === x.capitulos.length - 1 && c.central
+          i === x.capitulos.length - 1 && c.central && !repiteTitular(c.central, c.titulo)
             ? h('p', { class: 'hilo-central' }, c.central)
             : null)))),
 
@@ -107,12 +159,12 @@ function tarjeta(x) {
 export function texto(x) {
   const L = [];
   L.push(`HISTORIA: ${x.titulo}`);
-  L.push(`${x.capitulos.length} capítulos · ${x.notas} notas · estado: ${ESTADOS[x.estado].label.toLowerCase()} (${ESTADOS[x.estado].nota})`);
+  L.push(`${x.capitulos.length} momento(s) · ${x.notas} notas · estado: ${ESTADOS[x.estado].label.toLowerCase()} (${ESTADOS[x.estado].nota})`);
   L.push(`Por qué están juntos: ${x.razon}`);
   L.push('');
   for (const c of x.capitulos) {
-    L.push(`${c.n}. ${longDate(c.cuando)} — ${c.titulo}`);
-    L.push(`   ${c.medio}${c.notas > 1 ? ` y ${c.notas - 1} medio(s) más` : ''} · ${c.gruposIndependientes} grupo(s) independiente(s)`);
+    L.push(`${c.n}. ${c.quePaso ? `[${c.quePaso}] ` : ''}${longDate(c.cuando)} — ${c.titulo}`);
+    L.push(`   ${c.nMedios} medio(s): ${c.medios.join(', ')} · ${c.gruposIndependientes} grupo(s) independiente(s)`);
     if (c.central) L.push(`   ${c.central}`);
     L.push(`   ${c.url}`);
     L.push('');

@@ -102,7 +102,7 @@ const CONECTORES = new Set(['de', 'del', 'la', 'las', 'los', 'da', 'di', 'van', 
 /* Palabras que, en español, abren una oración nueva. Si una aparece al final
    de un supuesto nombre, es que se pegó la frase siguiente:
    "Pamela Díaz Durante la entrevista…" → el nombre es "Pamela Díaz". */
-const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuando|Sin|Por|Seg[úu]n|En|Ya|As[íi]|Adem[áa]s|Sin embargo|No obstante|Tambi[ée]n|Ahora|Hoy|Ayer|Este|Esta|Cabe|Todo|Lo|El|La|Desde|Hasta|Entre|Sobre|Bajo|Ante|Para|Con|Hace|Fue|Era|Son|Est[áa]|Esto|Eso|Un|Una|Unos|Unas|Al|Del|Que|Qui[ée]n|Cu[áa]ndo|D[óo]nde|Antes|Incluso|Finalmente|Actualmente|Recientemente|Posteriormente|Inmediatamente|Primero|Segundo|Ambos|Ambas|Varios|Varias|Muchos|Muchas|Otro|Otra|Otros|Otras|Cada|Toda|Todos|Todas|Nadie|Nada|Algunos|Algunas)$/;
+const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuando|Sin|Por|Seg[úu]n|En|Ya|As[íi]|Adem[áa]s|Sin embargo|No obstante|Tambi[ée]n|Ahora|Hoy|Ayer|Este|Esta|Cabe|Todo|Lo|El|La|Desde|Hasta|Entre|Sobre|Bajo|Ante|Para|Con|Hace|Fue|Era|Son|Est[áa]|Esto|Eso|Un|Una|Unos|Unas|Al|Del|Que|Qui[ée]n|Cu[áa]ndo|D[óo]nde|Antes|Incluso|Finalmente|Actualmente|Recientemente|Posteriormente|Inmediatamente|Primero|Segundo|Ambos|Ambas|Varios|Varias|Muchos|Muchas|Otro|Otra|Otros|Otras|Cada|Toda|Todos|Todas|Nadie|Nada|Algunos|Algunas|Felicidades|Felicitaciones|Felicitamos|Bravo|Gracias|Saludos|Besos|Abrazos|Vamos|Viva|Qu[ée]|Cu[áa]nto|Ojal[áa]|Por favor|Perd[óo]n|Lamentablemente|Afortunadamente|Obviamente|Claramente|Evidentemente|Realmente|Simplemente)$/;
 
 /* Si la secuencia capitalizada empieza por una de estas, es una institución,
    un lugar o un cargo, no una persona. */
@@ -140,7 +140,7 @@ export function extractPeople(text = '', { min = 2 } = {}) {
     // "Pamela Díaz Desde Medio Ambiente" es un nombre con la frase siguiente
     // pegada: se corta en la primera palabra que abre oración y se conserva
     // lo que va antes, en vez de perder el nombre completo.
-    raw = cortarEnAperturaDeFrase(raw);
+    raw = cortarEnAperturaDeFrase(soltarArranque(raw));
     if (!raw) continue;
     const parts = raw.split(/\s+/);
     const capital = parts.filter((p) => !CONECTORES.has(p.toLowerCase()));
@@ -148,6 +148,8 @@ export function extractPeople(text = '', { min = 2 } = {}) {
     if (capital.some((p) => NO_PERSONA.has(fold(p)))) continue;
     if (PREFIJO_NO_PERSONA.test(raw)) continue;
     if (LUGARES.test(fold(raw)) || LUGARES.test(fold(raw).split(/\s+de\s+/)[0])) continue;
+    // Ninguna de las dos palabras puede ser un encabezado de sección.
+    if (raw.split(/\s+/).some((w) => ENCABEZADOS.test(w))) continue;
     if (MEDIOS.test(fold(raw))) continue;          // el nombre del medio no es protagonista
     if (FALSOS_NOMBRES.test(fold(raw))) continue;
     if (capital.length > 3) continue;                    // nadie se llama con cuatro apellidos aquí
@@ -255,6 +257,26 @@ export function extractFigures(text = '') {
   for (const m of src.matchAll(/\b[\d.,]+\s?(?:mil|millones?)\s+(?:de\s+)?(?:seguidores|views|visualizaciones|reproducciones|personas)\b/gi)) push(m[0], 'audiencia');
   return out;
 }
+
+/**
+ * Una interjección pegada al nombre: «Felicidades Kathy preciosa» daba una
+ * persona llamada "Felicidades Kathy". Se quita la primera palabra, no el
+ * nombre entero, siempre que lo que queda siga siendo un nombre.
+ */
+function soltarArranque(raw = '') {
+  const parts = raw.split(/\s+/);
+  if (parts.length < 2) return raw;
+  return ARRANQUES.test(parts[0]) ? parts.slice(1).join(' ') : raw;
+}
+
+const ARRANQUES = /^(felicidades|felicitaciones|felicito|felicitamos|bravo|gracias|saludos|besos|abrazos|vamos|viva|ojal[áa]|perd[óo]n|chao|hola|adi[óo]s|querid[oa]|estimad[oa]|amiga|amigo|reina|linda|lindo|grande|crack|bienvenid[oa]|feliz|felices)$/i;
+
+/**
+ * Encabezados de sección. Los medios de verificación los usan como estructura
+ * fija y, al ir capitalizados y seguidos, se leen como nombre y apellido:
+ * "Síntesis Contexto: Desde 2014…" daba una persona llamada así.
+ */
+const ENCABEZADOS = /^(s[íi]ntesis|contexto|resumen|conclusi[óo]n|conclusiones|antecedentes|verificaci[óo]n|metodolog[íi]a|an[áa]lisis|desarrollo|hallazgos|fuentes|referencias|actualizaci[óo]n|aclaraci[óo]n|correcci[óo]n|nota del editor|descargo|cronolog[íi]a|claves|contexto adicional|qu[ée] sabemos|qu[ée] dice|lo que sabemos|en resumen|ficha|datos|cifras|glosario|recuadro|destacado|relacionad[oa]s?|te puede interesar|lee tambi[ée]n|revisa|m[áa]s informaci[óo]n)$/i;
 
 /** Un punto al final, para que dos campos pegados no formen un nombre falso. */
 const cerrarFrase = (t = '') => (/[.!?…:»"']\s*$/.test(t) ? t : `${t}.`);

@@ -210,7 +210,7 @@ async function main() {
   const red = {
     schema: 1,
     generated: feed.generated,
-    counts: { historias: historias.length, nodos: graph.nodes.length, vinculos: graph.edges.length },
+    counts: { historias: historias.filter((x) => x.tipo !== 'cobertura').length, coberturas: historias.filter((x) => x.tipo === 'cobertura').length, grupos: historias.length, nodos: graph.nodes.length, vinculos: graph.edges.length },
     historias,
     graph,
   };

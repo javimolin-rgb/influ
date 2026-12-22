@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-22T03:27:01.987Z",
-  "tookMs": 20848,
+  "generated": "2026-12-22T03:42:53.068Z",
+  "tookMs": 33083,
   "sources": [
     {
       "id": "biobiochile",
@@ -9,7 +9,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.biobiochile.cl/static/google-news-sitemap.xml",
-      "newest": "2026-12-22T03:18:53.000Z"
+      "newest": "2026-12-22T03:35:19.000Z"
     },
     {
       "id": "lacuarta",
@@ -41,11 +41,9 @@
     {
       "id": "fmdos",
       "name": "FMDos",
-      "ok": true,
-      "count": 40,
-      "format": "rss",
-      "endpoint": "https://www.fmdos.cl/feed/",
-      "newest": "2026-12-21T21:48:09.000Z"
+      "ok": false,
+      "count": 0,
+      "error": "https://www.fmdos.cl/feed/ → No se pudo leer https://www.fmdos.cl/feed/"
     },
     {
       "id": "elfiltrador",
@@ -104,11 +102,9 @@
     {
       "id": "malaespina",
       "name": "Mala Espina",
-      "ok": true,
-      "count": 10,
-      "format": "rss",
-      "endpoint": "https://malaespina.cl/feed/",
-      "newest": "2026-12-21T21:20:15.000Z"
+      "ok": false,
+      "count": 0,
+      "error": "https://malaespina.cl/feed/ → No se pudo leer https://malaespina.cl/feed/"
     },
     {
       "id": "24horas",

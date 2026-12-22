@@ -227,7 +227,7 @@ function tiraHistoria(cluster) {
       h('span', {}, 'Capítulo ', h('b', {}, String(marca.n)), ' de ', h('b', {}, String(marca.total)), ' de una historia en curso: '),
       h('a', { href: `#/linea/${marca.id}` }, marca.titulo)),
     h4 ? h('ol', { class: 'caso-hist-caps' }, h4.capitulos.map((c) =>
-      h('li', { class: c.clusterId === cluster.id ? 'aqui' : '' },
+      h('li', { class: (c.clusterIds || [c.clusterId]).includes(cluster.id) ? 'aqui' : '' },
         h('a', { href: `#/caso/${c.clusterId}` },
           h('span', { class: 'cap-pos' }, String(c.n)),
           h('span', { class: 'cap-tit' }, c.titulo),

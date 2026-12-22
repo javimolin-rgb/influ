@@ -215,7 +215,11 @@ function pintar() {
   const cCasos = document.getElementById('count-radar');
   if (cCasos && state.feed) cCasos.textContent = String(state.feed.counts.clusters);
   const cHist = document.getElementById('count-historias');
-  if (cHist && state.red) cHist.textContent = String(state.red.historias?.length || 0);
+  // Solo las que avanzan: una cobertura múltiple no es una historia, y poner
+  // 8 en el contador cuando hay 1 haría creer que pasaron ocho cosas.
+  if (cHist && state.red) {
+    cHist.textContent = String((state.red.historias || []).filter((x) => x.tipo !== 'cobertura').length);
+  }
   const cCal = document.getElementById('count-calendario');
   if (cCal) cCal.textContent = state.calendario.length ? String(state.calendario.length) : '';
 

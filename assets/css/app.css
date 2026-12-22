@@ -933,3 +933,46 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 .vinc-estado.es-disputado  { background: var(--violet); color: #15062e; }
 .vinc.es-desmentido .vinc-nombre { text-decoration: line-through; opacity: .7; }
 .vinc.es-presunto   .vinc-frase  { color: var(--txt-2); }
+
+/* ── UN HECHO, VARIOS MEDIOS ─────────────────────────────────────
+   Separado de las historias a propósito: no es una secuencia. */
+.cob-bloque { margin-top: var(--s-7); border-top: 1px solid var(--line); padding-top: var(--s-5); }
+.cob-titulo {
+  display: flex; align-items: center; gap: var(--s-2);
+  margin: 0 0 var(--s-2); font-size: var(--fs-lg); letter-spacing: -.01em;
+}
+.cob-n {
+  padding: 1px 8px; border-radius: 99px; background: var(--bg-4);
+  font-size: var(--fs-xs); font-weight: 700; color: var(--txt-2);
+}
+.cob-nota { margin: 0 0 var(--s-4); color: var(--txt-2); font-size: var(--fs-sm); max-width: 62ch; line-height: 1.5; }
+.cob-lista { display: grid; gap: var(--s-3); }
+.cob {
+  padding: var(--s-4); border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--bg-2);
+}
+.cob-cab { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
+.cob-medios { font-size: var(--fs-xs); color: var(--txt-2); font-weight: 600; }
+.cob-tit {
+  display: block; color: var(--txt-0); font-weight: 650; line-height: 1.35;
+  font-size: var(--fs-md); text-decoration: none;
+}
+.cob-tit:hover { text-decoration: underline; }
+.cob-central { margin: var(--s-2) 0 0; color: var(--txt-2); font-size: var(--fs-sm); line-height: 1.5; }
+.cob-otros { margin-top: var(--s-3); }
+.cob-otros summary { cursor: pointer; font-size: var(--fs-xs); color: var(--txt-2); }
+.cob-otros ul { margin: var(--s-2) 0 0; padding-left: var(--s-4); display: grid; gap: var(--s-2); }
+.cob-otros li { font-size: var(--fs-xs); color: var(--txt-1); line-height: 1.45; }
+.cob-medio { font-weight: 700; color: var(--txt-2); }
+
+/* Qué pasó en cada momento. */
+.tag[class*="hecho-"] { background: var(--bg-4); color: var(--txt-1); border: 1px solid var(--line); }
+.tag.hecho-renuncia, .tag.hecho-ruptura        { background: color-mix(in oklab, var(--v-coral) 22%, transparent); color: var(--v-coral); }
+.tag.hecho-disculpa, .tag.hecho-aceptacion     { background: color-mix(in oklab, var(--v-verde) 22%, transparent); color: var(--v-verde); }
+.tag.hecho-conflicto, .tag.hecho-denuncia_publica { background: color-mix(in oklab, var(--v-coral) 18%, transparent); color: var(--v-coral); }
+.tag.hecho-legal                           { background: color-mix(in oklab, var(--v-ambar) 22%, transparent); color: var(--v-ambar); }
+.tag.hecho-muerte, .tag.hecho-salud            { background: color-mix(in oklab, var(--v-violeta) 22%, transparent); color: var(--v-violeta); }
+.tag.hecho-nacimiento, .tag.hecho-romance, .tag.hecho-logro { background: color-mix(in oklab, var(--v-rosa) 20%, transparent); color: var(--v-rosa); }
+.tag.hecho-fichaje                         { background: color-mix(in oklab, var(--v-cian) 20%, transparent); color: var(--v-cian); }
+.hilo-medios { display: block; color: var(--txt-3); font-size: var(--fs-xs); margin-top: 2px; }
+.hilo-cap .tag { margin-bottom: var(--s-2); }

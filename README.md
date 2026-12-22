@@ -84,21 +84,66 @@ Los siete primeros son los del video de referencia, adaptados a noticias.
 
 ## Cómo decide que dos casos son la misma historia
 
-No basta con que se parezcan los titulares. Para encadenarlos tiene que haber
-**gente en común**, y el puntaje suma así:
+Una historia es **una secuencia de momentos**: pasó algo, después pasó otra
+cosa. Cuatro medios contando el mismo despido son **un** momento, no cuatro.
+Esa distinción es la que hace útil la vista, y es la parte difícil.
+
+### Primero: quién une de verdad
+
+Dos casos se encadenan cuando comparten gente **con peso en los dos**. Una
+persona nombrada una sola vez y que nunca es protagonista no une nada: casi
+siempre es la periodista que firma, o alguien de paso.
+
+Pasaba de verdad: Cecilia Gutiérrez cubrió la disculpa de Pancha Merino y
+también el romance de Camila Andrade con Marcelo Salas. Como su nombre estaba
+en las dos notas, la plataforma las fundía en una historia que no existía.
 
 | Señal | Puntos |
 |---|---|
-| Dos o más personas aparecen en ambos | 3 a 5 |
-| Una sola persona en común | 1 |
-| Mismo protagonista | 2 |
-| Mismo programa, canal o institución de fondo | 0,5 por cada uno, máximo 1 |
-| Parecido de texto | hasta 6, proporcional |
+| Dos personas de peso en ambos casos | 3 a 5 |
+| Una persona de peso en ambos | 1 |
+| Mismo protagonista | +2 |
+| Mismo programa, canal o institución | +0,5 cada uno (máx. 1) |
+| El texto cuenta lo mismo | hasta +6 |
+| Nombres compartidos pero de paso | +0,25 cada uno (máx. 0,5) |
 
-Se unen desde 4 puntos, dentro de una ventana de 21 días. **Sin ninguna persona
-en común el puntaje se corta en 1,5**, así que dos notas que hablan parecido
-pero de gente distinta nunca se juntan. El encadenado es transitivo: si A sigue
-a B y B sigue a C, los tres son un solo relato.
+Se unen desde 4 puntos, dentro de 21 días. **Sin una persona de peso en común
+el puntaje se corta en 1,5**, por mucho que el texto se parezca.
+
+### Después: cuántos momentos son
+
+Dentro de una historia el parecido de texto **no sirve** para separar momentos.
+Medido sobre el hilo real de Pamela Díaz y Rodrigo Gallina:
+
+- "Gallina renuncia a Once Stream" ↔ "Gallina aceptó las disculpas" → **0,47**
+  (hechos distintos)
+- "Pamela rompe el silencio" ↔ "Pamela pidió disculpas" → **0,25**
+  (el mismo hecho)
+
+Los pares del mismo hecho salían *menos* parecidos que los de hechos
+distintos, porque todos los titulares de una historia usan las mismas
+palabras: los mismos nombres, el mismo programa, la misma pelea.
+
+Lo que separa los momentos es **el hecho**. `hechos.js` lo nombra con un
+catálogo de quince: renuncia, disculpa, acepta las disculpas, acción judicial,
+muerte, embarazo, romance, quiebre, pelea, rompe el silencio, logro, salud,
+fichaje, acusación y declaración. Dos casos con el mismo hecho a menos de tres
+días son el mismo momento.
+
+**Lo que va detrás de "tras" es el antecedente, no el hecho.** En "rompe el
+silencio tras discusión con Gallina" lo que pasó es que habló; la discusión es
+de ayer. Sin esa distinción la historia entera se clasificaba como pelea.
+
+Y una nota en la que no se reconoce ningún hecho **no abre un momento nuevo**:
+casi siempre es otro medio con un titular hecho de puras comillas. Se arrima al
+momento más parecido en vez de hacer creer que hubo novedad.
+
+### Lo que no llega a historia
+
+Un hecho que cubren varios medios a la vez no es una secuencia, pero tampoco es
+ruido: es la señal de que algo está pegando ahora. Va en su propio bloque,
+**"Un hecho, varios medios"**, con los titulares de cada redacción para
+comparar enfoques. Si mañana aparece un momento nuevo, sube a historias.
 
 ## Cómo decide de qué se conocen dos personas
 
@@ -257,6 +302,13 @@ Para apagar un medio sin borrarlo: `"enabled": false`.
   repetido, agrégalo al filtro en `assets/js/analysis/entities.js`.
 - El mapa muestra como máximo 60 nombres a la vez (70 al enfocar a alguien).
   Con más, deja de leerse. El control de **fuerza mínima** sube ese corte.
+- En una ventana de un día suele haber **una sola historia** de verdad. No es
+  un fallo: las secuencias toman días, y la vista se llena a medida que el bot
+  acumula. Mientras tanto, lo de abajo ("Un hecho, varios medios") es lo que
+  está pegando ahora.
+- El catálogo de hechos tiene quince entradas y está escrito para farándula y
+  noticias chilenas. Un hecho que no esté en la lista queda sin clasificar, y
+  esa nota se arrima al momento más parecido en vez de abrir uno propio.
 - Cerca de un tercio de los vínculos quedan como "aparecen juntos" o
   "nombrados juntos". Es a propósito: **se prefiere no decir nada antes que
   decir algo falso.** Si el motor no encuentra el verbo entre los dos nombres,
