@@ -24,6 +24,7 @@ import { buildBrief, buildTimeline } from '../assets/js/analysis/extract.js';
 import { scoreItem, scoreCluster } from '../assets/js/analysis/score.js';
 import { clusterItems, confirmationNote } from '../assets/js/analysis/cluster.js';
 import { buildHistorias } from '../assets/js/analysis/sagas.js';
+import { comprimirCaso, mezclarArchivo, revivir, DIAS_ARCHIVO } from '../assets/js/analysis/archivo.js';
 import { buildGraph } from '../assets/js/analysis/graph.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -182,7 +183,26 @@ async function main() {
   log(`  ${clusters.length} casos agrupados.  ${Object.entries(heats).map(([k, v]) => `${k}:${v}`).join('  ')}`);
 
   /* ── historias y red de contactos ─────────────────────────────── */
-  const historias = buildHistorias(clusters, items);
+  /* ── archivo ───────────────────────────────────────────────────
+     Los feeds de los medios abarcan unas pocas horas, así que sin memoria
+     entre corridas una historia nunca podía durar más de un día. Se guarda
+     una versión mínima de cada caso y las historias se arman sobre todo lo
+     acumulado, no solo sobre lo de ahora. */
+  const porId = new Map(items.map((i) => [i.id, i]));
+  let archivoPrevio = [];
+  try { archivoPrevio = JSON.parse(await readFile(resolve(DATA, 'archivo.json'), 'utf8')).casos || []; } catch { /* primera corrida */ }
+  const archivo = mezclarArchivo(archivoPrevio, clusters.map((c) => comprimirCaso(c, porId)).filter(Boolean));
+  const dias = archivo.length
+    ? Math.round((Date.now() - new Date(archivo[archivo.length - 1].hasta).getTime()) / 86400000)
+    : 0;
+  log(`\n▶ Archivo: ${archivo.length} casos, ${dias} días de memoria.`);
+  await writeFile(resolve(DATA, 'archivo.json'),
+    JSON.stringify({ generated: new Date().toISOString(), dias: DIAS_ARCHIVO, casos: archivo }, null, 0), 'utf8');
+
+  // Las historias se arman sobre el archivo, que ya incluye lo de esta
+  // corrida. Los casos de ahora van en su forma completa.
+  const rev = revivir(archivo.filter((r) => !porId.has(`arch-${r.id}`) && !clusters.some((c) => c.id === r.id)));
+  const historias = buildHistorias([...clusters, ...rev.clusters], [...items, ...rev.items]);
   const graph = buildGraph(items, clusters, { minGrado: 1 });
   log(`  ${historias.length} historias encadenadas · red de ${graph.nodes.length} nombres y ${graph.edges.length} vínculos.`);
 

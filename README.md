@@ -321,6 +321,28 @@ historia momento a momento.
 En toda la plataforma un tramo de una historia se llama **momento**, no
 capítulo. Antes cada vista usaba una palabra distinta.
 
+## Las historias y la memoria
+
+Una historia es una secuencia de momentos: la pelea del lunes, la disculpa
+del martes, la reacción del miércoles. Para verla hace falta recordar el
+lunes, y ahí estaba el problema: los feeds de los medios abarcan unas pocas
+horas —en la práctica el feed completo cubría **17**— y cada recolección
+borraba la anterior. Ninguna historia podía durar más de un día.
+
+Por eso existe `data/archivo.json`: una versión mínima de cada caso que
+sobrevive entre corridas, **21 días**, la misma ventana que usa el
+encadenado. Un caso completo pesa unos 3 KB; archivado, unos 800 bytes, y
+solo se archivan los que tienen alguna persona nombrada, porque sin gente en
+común el puntaje de continuidad nunca llega al umbral. Eso deja fuera la
+mitad del feed sin perder nada.
+
+El navegador no carga ese archivo: lo lee la recolección para armar las
+historias, y la página recibe solo el resultado.
+
+Una historia necesita **dos personas de peso en común**, o un protagonista
+compartido más parecido de texto. Compartir un solo nombre no basta: una
+periodista que firma dos notas no las convierte en la misma historia.
+
 ## Las fuentes y su estado
 
 La tabla no dice solo si el feed respondió: eso no basta para saber si un

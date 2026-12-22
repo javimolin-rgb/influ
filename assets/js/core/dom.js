@@ -19,7 +19,10 @@ export function h(tag, props = {}, ...children) {
 
 function append(el, kids) {
   for (const c of kids.flat(Infinity)) {
-    if (c == null || c === false || c === '') continue;
+    // El 0 también se descarta: `lista.length && h(...)` devuelve 0 cuando la
+    // lista está vacía, y eso pintaba un "0" suelto en la ficha de historia.
+    // Un número que sí se quiere mostrar se pasa como texto.
+    if (c == null || c === false || c === '' || c === 0) continue;
     el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
   }
 }
@@ -103,7 +106,10 @@ export function s(tag, props = {}, ...children) {
     else el.setAttribute(k, String(v));
   }
   for (const c of children.flat(Infinity)) {
-    if (c == null || c === false || c === '') continue;
+    // El 0 también se descarta: `lista.length && h(...)` devuelve 0 cuando la
+    // lista está vacía, y eso pintaba un "0" suelto en la ficha de historia.
+    // Un número que sí se quiere mostrar se pasa como texto.
+    if (c == null || c === false || c === '' || c === 0) continue;
     el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
   }
   return el;

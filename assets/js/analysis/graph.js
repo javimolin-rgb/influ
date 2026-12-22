@@ -18,6 +18,47 @@ import { extractRelations, entityList, vinculo } from './relations.js';
  * hay que decidir un nombre único por persona, o el mapa muestra a "Rodrigo
  * Gallina" y "Gallina Avilés" como dos nodos distintos.
  */
+/**
+ * Distancia de edición con transposición, cortada en 1.
+ *
+ * Los medios escriben mal los apellidos y cada errata creaba una persona
+ * nueva: "Claudia Schmitd" y "Claudia Schmidt" salían como dos nombres en el
+ * reparto de la misma historia.
+ */
+function aUnaLetra(a, b) {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+
+  if (la === lb) {
+    const d = [];
+    for (let i = 0; i < la; i++) if (a[i] !== b[i]) { d.push(i); if (d.length > 2) return false; }
+    if (d.length <= 1) return true;
+    // Dos letras cambiadas solo vale si están pegadas y son un intercambio.
+    const [i, j] = d;
+    return j === i + 1 && a[i] === b[j] && a[j] === b[i];
+  }
+
+  // Una letra de más: el más corto tiene que estar dentro del más largo.
+  const [corto, largo] = la < lb ? [a, b] : [b, a];
+  let i = 0, j = 0, saltos = 0;
+  while (i < corto.length && j < largo.length) {
+    if (corto[i] === largo[j]) { i++; j++; continue; }
+    if (++saltos > 1) return false;
+    j++;
+  }
+  return true;
+}
+
+/** Misma persona escrita con una errata: mismo pila, apellido casi igual. */
+function mismaPersonaConErrata(partes, pg) {
+  if (partes.length < 2 || pg.length < 2) return false;
+  if (partes[0] !== pg[0] || partes[0].length < 4) return false;
+  const apA = partes[partes.length - 1], apB = pg[pg.length - 1];
+  if (apA.length < 5 || apB.length < 5 || apA === apB) return false;
+  return aUnaLetra(apA, apB);
+}
+
 export function canonicalizar(nombres = []) {
   const lista = [...nombres].sort((a, b) => b.menciones - a.menciones || b.name.length - a.name.length);
   const canon = new Map();     // clave original → clave canónica
@@ -42,6 +83,7 @@ export function canonicalizar(nombres = []) {
         // Apodo cariñoso: mismo apellido y el nombre de pila es un recorte
         // del otro. "Cami Andrade" es "Camila Andrade".
         const apA = partes[partes.length - 1], apB = pg[pg.length - 1];
+        if (mismaPersonaConErrata(partes, pg)) return true;
         if (apA === apB && apA.length >= 4) {
           const n1 = partes[0], n2 = pg[0];
           if (n1.length >= 3 && n2.length >= 3 && (n1.startsWith(n2) || n2.startsWith(n1))) return true;

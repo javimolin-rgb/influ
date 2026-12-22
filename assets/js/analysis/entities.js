@@ -133,6 +133,7 @@ const NOMBRES_PILA = new Set([
  * sino "Banco".
  */
 const NUNCA_EN_NOMBRE = new Set([
+  'park', 'splash', 'fantasilandia', 'parque', 'resort', 'camping', 'aqua',
   'banco', 'ministerio', 'municipalidad', 'fiscalia', 'superintendencia',
   'contraloria', 'subsecretaria', 'seremi', 'codelco', 'enap', 'sernac',
   'sename', 'serviu', 'premier', 'league', 'liga', 'federacion', 'asociacion',
@@ -150,7 +151,7 @@ function arrancaEnSustantivo(nombre) {
 }
 
 /* Topónimos chilenos frecuentes que vienen en dos palabras. */
-const LUGARES = /^(viña del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata|p[ée]rez caldera|farellones|el colorado|la parva|valle nevado|portillo|cajon del maipo|caj[óo]n del maipo)$/i;
+const LUGARES = /^(vi[ñn]a del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata|p[ée]rez caldera|farellones|el colorado|la parva|valle nevado|portillo|lo herrera|lo espejo|cajon del maipo|caj[óo]n del maipo)$/i;
 
 /**
  * En la farándula chilena el apodo va entre comillas en medio del nombre:
@@ -183,7 +184,7 @@ export function extractPeople(text = '', { min = 2 } = {}) {
     // "Pamela Díaz Desde Medio Ambiente" es un nombre con la frase siguiente
     // pegada: se corta en la primera palabra que abre oración y se conserva
     // lo que va antes, en vez de perder el nombre completo.
-    raw = cortarEnAperturaDeFrase(soltarArranque(raw));
+    raw = cortarEnAperturaDeFrase(soltarArranque(soltarPrefijoNominal(raw)));
     if (!raw) continue;
     const parts = raw.split(/\s+/);
     const capital = parts.filter((p) => !CONECTORES.has(p.toLowerCase()));
@@ -308,17 +309,33 @@ export function extractFigures(text = '') {
  * persona llamada "Felicidades Kathy". Se quita la primera palabra, no el
  * nombre entero, siempre que lo que queda siga siendo un nombre.
  */
+/**
+ * Recorta "Pregunta de", "Reacción de", "Palabras de"… dejando a la persona.
+ *
+ * Estos arrancaban el nombre con un sustantivo ("Pregunta de Mónica Rincón")
+ * o, peor, hacían que PREFIJO_NO_PERSONA descartara la secuencia entera y la
+ * persona desapareciera: "Reacción de Vale Roth" no devolvía a nadie.
+ */
+const PREFIJO_RECORTABLE = /^(?:la |el |las |los )?(?:pregunta|preguntas|respuesta|respuestas|reacci[óo]n|reacciones|declaraci[óo]n|declaraciones|comentario|comentarios|mensaje|mensajes|palabras|frase|frases|dicho|dichos|burla|burlas|cr[íi]tica|cr[íi]ticas|elogio|elogios|disculpa|disculpas|confesi[óo]n|confesiones|descargo|descargos|advertencia|advertencias|amenaza|amenazas|promesa|promesas|versi[óo]n|relato|testimonio|carta|entrevista|posteo|publicaci[óo]n|video|foto|fotos)\s+(?:de|del|a|contra|sobre|para|con)\s+/i;
+
+function soltarPrefijoNominal(raw = '') {
+  const sin = raw.replace(PREFIJO_RECORTABLE, '');
+  // Solo sirve si lo que queda sigue pareciendo un nombre completo.
+  return sin !== raw && sin.split(/[ \u00a0]+/).length >= 2 ? sin : raw;
+}
+
 function soltarArranque(raw = '') {
   const parts = raw.split(/\s+/);
   if (parts.length < 2) return raw;
   if (!ARRANQUES.test(parts[0])) return raw;
-  // Quitar la interjección debe dejar un nombre, no una palabra suelta:
-  // "Gracias Pamela" sí, pero no vale perder el apellido de nadie.
-  const resto = parts.slice(1);
-  return resto.length >= 2 ? resto.join(' ') : raw;
+  // Se quita siempre. Si lo que queda es una sola palabra, el filtro de
+  // longitud la descarta más abajo; conservar el original en su lugar creaba
+  // nombres falsos: "Tanto Camila" acababa encadenado en "Tanto Camila
+  // Andrade" y titulando una historia entera.
+  return parts.slice(1).join(' ');
 }
 
-const ARRANQUES = /^(felicidades|felicitaciones|felicito|felicitamos|bravo|gracias|saludos|besos|abrazos|vamos|viva|ojal[áa]|perd[óo]n|chao|hola|adi[óo]s|querid[oa]|estimad[oa]|amiga|amigo|reina|linda|lindo|grande|crack|bienvenid[oa]|feliz|felices|mir[áa]|mira|revisa|conoce|descubre|ent[ée]rate|ch[ée]quea|lee|vean|ojo|atenci[óo]n|urgente|video|fotos?|im[áa]genes)$/i;
+const ARRANQUES = /^(seg[úu]n|tanto|cuanto|felicidades|felicitaciones|felicito|felicitamos|bravo|gracias|saludos|besos|abrazos|vamos|viva|ojal[áa]|perd[óo]n|chao|hola|adi[óo]s|querid[oa]|estimad[oa]|amiga|amigo|reina|linda|lindo|grande|crack|bienvenid[oa]|feliz|felices|mir[áa]|mira|revisa|conoce|descubre|ent[ée]rate|ch[ée]quea|lee|vean|ojo|atenci[óo]n|urgente|video|fotos?|im[áa]genes)$/i;
 
 /**
  * Encabezados de sección. Los medios de verificación los usan como estructura
