@@ -102,7 +102,7 @@ const CONECTORES = new Set(['de', 'del', 'la', 'las', 'los', 'da', 'di', 'van', 
 /* Palabras que, en español, abren una oración nueva. Si una aparece al final
    de un supuesto nombre, es que se pegó la frase siguiente:
    "Pamela Díaz Durante la entrevista…" → el nombre es "Pamela Díaz". */
-const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuando|Sin|Por|Seg[úu]n|En|Ya|As[íi]|Adem[áa]s|Sin embargo|No obstante|Tambi[ée]n|Ahora|Hoy|Ayer|Este|Esta|Cabe|Todo|Lo|El|La|Desde|Hasta|Entre|Sobre|Bajo|Ante|Para|Con|Hace|Fue|Era|Son|Est[áa]|Esto|Eso|Un|Una|Unos|Unas|Al|Del|Que|Qui[ée]n|Cu[áa]ndo|D[óo]nde|Antes|Incluso|Finalmente|Actualmente|Recientemente|Posteriormente|Inmediatamente|Primero|Segundo|Ambos|Ambas|Varios|Varias|Muchos|Muchas|Otro|Otra|Otros|Otras|Cada|Toda|Todos|Todas|Nadie|Nada|Algunos|Algunas|Felicidades|Felicitaciones|Felicitamos|Bravo|Gracias|Saludos|Besos|Abrazos|Vamos|Viva|Qu[ée]|Cu[áa]nto|Ojal[áa]|Por favor|Perd[óo]n|Lamentablemente|Afortunadamente|Obviamente|Claramente|Evidentemente|Realmente|Simplemente)$/;
+const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuando|Sin|Por|Seg[úu]n|En|Ya|As[íi]|Adem[áa]s|Sin embargo|No obstante|Tambi[ée]n|Ahora|Hoy|Ayer|Este|Esta|Cabe|Todo|Lo|El|La|Desde|Hasta|Entre|Sobre|Bajo|Ante|Para|Con|Hace|Fue|Era|Son|Est[áa]|Esto|Eso|Un|Una|Unos|Unas|Al|Del|Que|Qui[ée]n|Cu[áa]ndo|D[óo]nde|Antes|Incluso|Finalmente|Actualmente|Recientemente|Posteriormente|Inmediatamente|Primero|Segundo|Ambos|Ambas|Varios|Varias|Muchos|Muchas|Otro|Otra|Otros|Otras|Cada|Toda|Todos|Todas|Nadie|Nada|Algunos|Algunas|Felicidades|Felicitaciones|Felicitamos|Gracias|Saludos|Besos|Abrazos|Vamos|Viva|Qu[ée]|Cu[áa]nto|Ojal[áa]|Por favor|Perd[óo]n|Lamentablemente|Afortunadamente|Obviamente|Claramente|Evidentemente|Realmente|Simplemente)$/;
 
 /* Si la secuencia capitalizada empieza por una de estas, es una institución,
    un lugar o un cargo, no una persona. */
@@ -311,7 +311,11 @@ export function extractFigures(text = '') {
 function soltarArranque(raw = '') {
   const parts = raw.split(/\s+/);
   if (parts.length < 2) return raw;
-  return ARRANQUES.test(parts[0]) ? parts.slice(1).join(' ') : raw;
+  if (!ARRANQUES.test(parts[0])) return raw;
+  // Quitar la interjección debe dejar un nombre, no una palabra suelta:
+  // "Gracias Pamela" sí, pero no vale perder el apellido de nadie.
+  const resto = parts.slice(1);
+  return resto.length >= 2 ? resto.join(' ') : raw;
 }
 
 const ARRANQUES = /^(felicidades|felicitaciones|felicito|felicitamos|bravo|gracias|saludos|besos|abrazos|vamos|viva|ojal[áa]|perd[óo]n|chao|hola|adi[óo]s|querid[oa]|estimad[oa]|amiga|amigo|reina|linda|lindo|grande|crack|bienvenid[oa]|feliz|felices|mir[áa]|mira|revisa|conoce|descubre|ent[ée]rate|ch[ée]quea|lee|vean|ojo|atenci[óo]n|urgente|video|fotos?|im[áa]genes)$/i;

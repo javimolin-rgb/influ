@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-22T14:34:29.360Z",
-  "tookMs": 15502,
+  "generated": "2026-12-22T14:46:19.768Z",
+  "tookMs": 29157,
   "sources": [
     {
       "id": "biobiochile",
@@ -9,7 +9,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.biobiochile.cl/static/google-news-sitemap.xml",
-      "newest": "2026-12-22T14:29:58.000Z"
+      "newest": "2026-12-22T14:44:55.000Z"
     },
     {
       "id": "lacuarta",
@@ -18,7 +18,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.lacuarta.com/arc/outboundfeeds/news-sitemap/?outputType=xml",
-      "newest": "2026-12-22T14:30:30.764Z"
+      "newest": "2026-12-22T14:40:18.669Z"
     },
     {
       "id": "pagina7",
@@ -36,16 +36,14 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.meganoticias.cl/sitemaps/sitemap-news.xml",
-      "newest": "2026-12-22T14:25:00.000Z"
+      "newest": "2026-12-22T14:39:00.000Z"
     },
     {
       "id": "fmdos",
       "name": "FMDos",
-      "ok": true,
-      "count": 40,
-      "format": "rss",
-      "endpoint": "https://www.fmdos.cl/feed/",
-      "newest": "2026-12-22T14:33:59.000Z"
+      "ok": false,
+      "count": 0,
+      "error": "https://www.fmdos.cl/feed/ → No se pudo leer https://www.fmdos.cl/feed/"
     },
     {
       "id": "elfiltrador",

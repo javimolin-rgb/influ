@@ -1139,3 +1139,40 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 }
 .tl-card .tl-tit { font-size: var(--fs-md); line-height: 1.3; }
 .tl-card .tl-meta { margin: 4px 0 0; gap: 6px; }
+
+/* Calendario: lo que viene, y dónde se publica cada cosa. */
+.viene { display: flex; flex-direction: column; gap: 2px; }
+.viene-it {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 7px 8px; border: 0; border-radius: var(--r-1); background: none;
+  color: var(--txt); font: inherit; font-size: var(--fs-sm);
+  text-align: left; cursor: pointer;
+}
+.viene-it:hover, .viene-it:focus-visible { background: var(--bg-3); }
+.viene-dia {
+  flex: none; min-width: 76px; color: var(--txt-3);
+  font-size: var(--fs-xs); font-variant-numeric: tabular-nums;
+}
+.viene-tit { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viene-aviso {
+  margin: 0 0 8px; color: var(--v-ambar);
+  font-size: var(--fs-xs); font-weight: 650;
+}
+.ev-plats { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+.plat {
+  padding: 1px 7px; border-radius: 99px; font-size: var(--fs-2xs); font-weight: 650;
+  background: color-mix(in oklab, var(--v-cian) 16%, transparent); color: var(--v-cian);
+}
+.plats-campo { border: 0; padding: 0; margin: 0; }
+.plats-ops { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+.plat-op { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; cursor: pointer; }
+
+/* El hijo de una grilla no se encoge por debajo de su contenido salvo que
+   se le diga: sin esto el calendario medía 415 px en una pantalla de 390. */
+.cal-layout > * { min-width: 0; }
+.cal-head { flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .cal-day { min-height: 54px; padding: 3px; }
+  .cal-day .cal-ev { font-size: var(--fs-2xs); padding: 0 3px; }
+  .cal-title { font-size: var(--fs-md); }
+}

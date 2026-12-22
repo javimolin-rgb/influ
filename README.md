@@ -321,6 +321,22 @@ historia momento a momento.
 En toda la plataforma un tramo de una historia se llama **momento**, no
 capítulo. Antes cada vista usaba una palabra distinta.
 
+## El calendario
+
+Es el único sitio donde los datos son **tuyos y no se recalculan**: lo que
+agendas vive en este navegador. Por eso el panel de «Tus datos» con exportar
+e importar no es un adorno.
+
+- Desde la ficha de un caso, **Agendar para grabar** lo deja en hoy con el
+  titular como punto de partida y el resumen en las notas; después lo mueves
+  de día.
+- **Lo que viene** lista lo pendiente sin tener que ir pinchando día por día,
+  y avisa de lo que quedó atrás sin grabar.
+- Cada entrada dice **dónde se publica** (Instagram, TikTok, YouTube). El dato
+  se guardaba desde el principio pero no se veía en ninguna parte.
+- Los cuatro estados —idea, planificado, grabado, publicado— se cambian desde
+  la propia fila, sin abrir el formulario.
+
 ## Cómo publicarlo en GitHub Pages
 
 1. **Settings → Pages**

@@ -195,15 +195,26 @@ function fichaTexto(item, cluster, ctx) {
   ].filter(Boolean).join('\n');
 }
 
+/** Corta sin partir la última palabra por la mitad. */
+function recortarEnPalabra(t = '', max = 90) {
+  const s2 = String(t).trim();
+  if (s2.length <= max) return s2;
+  const corte = s2.slice(0, max).lastIndexOf(' ');
+  return (corte > max * 0.5 ? s2.slice(0, corte) : s2.slice(0, max)).trim() + '…';
+}
+
 function agendar(item, cluster) {
-  const hoy = dayKey(new Date());
   const ev = addEvento({
-    fecha: hoy, hora: '', titulo: item.brief?.who ? `${item.brief.who} — ${item.title.slice(0, 60)}` : item.title.slice(0, 70),
+    fecha: dayKey(new Date()), hora: '',
+    // El titular del medio no es lo que ella va a grabar, pero sirve de
+    // punto de partida. El prefijo con el nombre se quita: "who" a veces
+    // es alguien nombrado de pasada, no el protagonista de la nota.
+    titulo: recortarEnPalabra(item.title, 90),
     estado: 'planificado',
-    caso: { id: item.id, url: item.url, titulo: item.title, medio: item.sourceName },
+    caso: { id: cluster?.id || item.id, url: item.url, titulo: item.title, medio: item.sourceName },
     notas: item.brief?.central || '',
   });
-  toast('Agendado para hoy. Cámbiale la fecha en el Calendario.', 'ok');
+  toast('Agendado para hoy. Ábrelo en el Calendario para moverlo de día.', 'ok');
   return ev;
 }
 

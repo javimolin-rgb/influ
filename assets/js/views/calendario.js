@@ -8,6 +8,9 @@ import { longDate, dayKey, MESES } from '../analysis/dates.js';
 
 const DOW = ['lun', 'mar', 'mié', 'jue', 'vie', 'sáb', 'dom'];
 
+/* Dónde se publica. Se guardaba desde el principio y no se veía en ninguna parte. */
+const PLATAFORMAS = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'YouTube' };
+
 /** Lunes de la semana en que cae el día 1, para empezar la grilla. */
 function inicioGrilla(d) {
   const first = new Date(d.getFullYear(), d.getMonth(), 1);
@@ -74,6 +77,45 @@ export function renderCalendario(root, { onAbrirCaso }) {
   );
 }
 
+/**
+ * Lo que viene y lo que quedó atrás sin grabar.
+ *
+ * Con solo la grilla y el panel de un día había que ir pinchando día por día
+ * para saber qué tenía pendiente.
+ */
+function loQueViene() {
+  const hoy = dayKey(new Date());
+  const pend = state.calendario
+    .filter((e) => e.estado !== 'publicado')
+    .sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
+
+  const atrasados = pend.filter((e) => e.fecha < hoy && e.estado !== 'grabado');
+  const proximos = pend.filter((e) => e.fecha >= hoy).slice(0, 8);
+  if (!atrasados.length && !proximos.length) return null;
+
+  const fila = (e) => h('button', {
+    class: 'viene-it', type: 'button',
+    onclick: () => set({ diaSeleccionado: e.fecha, mesVisible: new Date(e.fecha + 'T12:00:00') }),
+  },
+    h('span', { class: 'viene-dia' }, etiquetaDia(e.fecha) + (e.hora ? ` ${e.hora}` : '')),
+    h('span', { class: 'viene-tit' }, e.titulo),
+    h('span', { class: 'cal-ev', dataset: { estado: e.estado } }, ESTADOS[e.estado]?.label || e.estado));
+
+  return h('div', { class: 'card' },
+    h('div', { class: 'section-label' }, 'Lo que viene'),
+    atrasados.length ? h('p', { class: 'viene-aviso' }, `${atrasados.length} sin grabar de días pasados`) : null,
+    h('div', { class: 'viene' }, atrasados.map(fila), proximos.map(fila)));
+}
+
+/** "Hoy", "Mañana" o la fecha corta. */
+function etiquetaDia(k) {
+  const hoy = dayKey(new Date());
+  const man = new Date(); man.setDate(man.getDate() + 1);
+  if (k === hoy) return 'Hoy';
+  if (k === dayKey(man)) return 'Mañana';
+  return new Date(k + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 function panelDia(fecha, onAbrirCaso) {
   const evs = eventosDe(fecha);
   const d = new Date(fecha + 'T12:00:00');
@@ -85,6 +127,8 @@ function panelDia(fecha, onAbrirCaso) {
         ? h('div', {}, evs.map((e) => filaEvento(e, onAbrirCaso)))
         : h('p', { style: { color: 'var(--txt-3)', fontSize: 'var(--fs-sm)', marginBottom: '12px' } }, 'Nada agendado este día.'),
       h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => abrirFormulario({ fecha }) }, icon('plus', 'ico ico-sm'), 'Agregar')),
+
+    loQueViene(),
 
     h('div', { class: 'card' },
       h('div', { class: 'section-label' }, 'Tus datos'),
@@ -111,6 +155,8 @@ function filaEvento(e, onAbrirCaso) {
       h('button', { class: 'btn btn-sm btn-ghost', type: 'button', title: 'Eliminar', onclick: () => { if (confirm(`¿Eliminar "${e.titulo}"?`)) removeEvento(e.id); } }, icon('trash', 'ico ico-sm'))),
     h('h5', {}, e.titulo),
     e.notas ? h('span', { class: 'm' }, e.notas.slice(0, 150)) : null,
+    (e.plataformas || []).length ? h('div', { class: 'ev-plats' },
+      e.plataformas.map((k) => h('span', { class: 'plat' }, PLATAFORMAS[k] || k))) : null,
     e.caso ? h('div', { style: { display: 'flex', gap: '6px', flexWrap: 'wrap' } },
       itemPorId(e.caso.id) ? h('button', { class: 'btn btn-sm', type: 'button', onclick: () => onAbrirCaso(e.caso.id) }, 'Abrir ficha') : null,
       h('a', { class: 'btn btn-sm btn-ghost', href: e.caso.url, target: '_blank', rel: 'noopener noreferrer' }, e.caso.medio, icon('external', 'ico ico-sm'))) : null,
@@ -138,6 +184,14 @@ function abrirFormulario(ev = {}) {
         campo('Hora (opcional)', h('input', { type: 'time', value: ev.hora || '' }), 'hora')),
       campo('Estado', h('select', {}, Object.entries(ESTADOS).map(([k, v]) => h('option', { value: k, selected: (ev.estado || 'idea') === k }, `${v.label} — ${v.hint}`))), 'estado'),
       campo('Notas', h('textarea', { rows: '4', placeholder: 'Ángulo, gancho, qué mostrar…' }, ev.notas || ''), 'notas'),
+      h('fieldset', { class: 'lbl plats-campo' },
+        h('legend', {}, 'Dónde se publica'),
+        h('div', { class: 'plats-ops' }, Object.entries(PLATAFORMAS).map(([k, l]) =>
+          h('label', { class: 'plat-op' },
+            h('input', {
+              type: 'checkbox', value: k, name: 'plat',
+              checked: (ev.plataformas || ['instagram', 'tiktok']).includes(k),
+            }), l)))),
     ),
     h('div', { class: 'modal-foot' },
       h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Cancelar'),
@@ -151,6 +205,7 @@ function abrirFormulario(ev = {}) {
       hora: f.hora.value,
       estado: f.estado.value,
       notas: f.notas.value.trim(),
+      plataformas: [...dlg.querySelectorAll('input[name=plat]:checked')].map((x) => x.value),
     };
     if (esNuevo) addEvento(datos); else updateEvento(ev.id, datos);
     dlg.close();
