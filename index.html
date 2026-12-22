@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es-CL" data-tema="oscuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Radar · farándula y noticias de Chile, minuto a minuto</title>
+<meta name="description" content="Panel para seguir la farándula y la actualidad chilena en tiempo real, con la ficha de cada caso lista para grabar: idea central, puntos clave, fechas, imágenes y qué falta confirmar.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#0b0d13">
+<meta name="robots" content="noindex">
+
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23ff5a5f'/><circle cx='50' cy='50' r='26' fill='none' stroke='%23fff' stroke-width='8'/><circle cx='50' cy='50' r='8' fill='%23fff'/></svg>">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/app.css">
+</head>
+<body>
+
+<a href="#app" class="sr-only">Saltar al contenido</a>
+
+<div id="app">
+  <!-- Mientras carga el módulo principal. Si JavaScript está apagado,
+       esto es lo único que se ve, y explica por qué. -->
+  <div style="display:grid;place-items:center;min-height:100vh;gap:16px;text-align:center;padding:24px">
+    <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#ff5a5f,#a78bfa);display:grid;place-items:center;font:800 18px/1 system-ui;color:#fff">R</div>
+    <p style="color:#8e97ad;font:400 15px/1.6 system-ui">Cargando el radar…</p>
+    <noscript>
+      <p style="color:#ff5a5f;font:400 15px/1.6 system-ui;max-width:48ch">
+        Esta plataforma necesita JavaScript para leer los medios y armar las fichas.
+        Actívalo en tu navegador y vuelve a cargar la página.
+      </p>
+    </noscript>
+  </div>
+</div>
+
+<script type="module" src="assets/js/app.js"></script>
+
+<script nomodule>
+  document.getElementById('app').innerHTML =
+    '<div style="padding:40px;text-align:center;color:#c9cfdd;font:400 15px/1.6 system-ui">' +
+    'Tu navegador es demasiado antiguo para esta plataforma.<br>Usa Chrome, Edge, Firefox o Safari actualizados.</div>';
+</script>
+
+</body>
+</html>

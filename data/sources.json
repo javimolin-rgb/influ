@@ -1,0 +1,701 @@
+{
+  "schema": 1,
+  "updated": "2026-12-22",
+  "note": "Registro derivado de 'Guía de medios de farándula y noticias en Chile' (21 dic 2026). Los niveles de confianza y riesgo son orientativos, no una medición de aciertos.",
+  "groups": {
+    "biobio": {
+      "name": "Bío Bío Comunicaciones",
+      "members": [
+        "biobiochile",
+        "pagina7"
+      ]
+    },
+    "copesa": {
+      "name": "Copesa",
+      "members": [
+        "lacuarta"
+      ]
+    },
+    "prisa": {
+      "name": "Prisa Media",
+      "members": [
+        "fmdos"
+      ]
+    },
+    "tvn": {
+      "name": "TVN",
+      "members": [
+        "24horas"
+      ]
+    },
+    "mega": {
+      "name": "Mega",
+      "members": [
+        "meganoticias"
+      ]
+    },
+    "ccs": {
+      "name": "CCS Medios",
+      "members": [
+        "malditafarandula"
+      ]
+    },
+    "indep": {
+      "name": "Sin grupo identificado",
+      "members": []
+    }
+  },
+  "areas": {
+    "tv": {
+      "label": "TV y rating",
+      "icon": "tv"
+    },
+    "realities": {
+      "label": "Realities",
+      "icon": "crown"
+    },
+    "famosos": {
+      "label": "Famosos y redes",
+      "icon": "star"
+    },
+    "musica": {
+      "label": "Música",
+      "icon": "music"
+    },
+    "judicial": {
+      "label": "Judicial",
+      "icon": "gavel"
+    },
+    "actualidad": {
+      "label": "Actualidad",
+      "icon": "globe"
+    },
+    "internacional": {
+      "label": "Internacional",
+      "icon": "world"
+    }
+  },
+  "sources": [
+    {
+      "id": "biobiochile",
+      "name": "BioBioChile",
+      "short": "BBCL",
+      "type": "medio",
+      "group": "biobio",
+      "trust": "alta",
+      "rumorRisk": "bajo",
+      "bylines": "si",
+      "reach": 1.0,
+      "enabled": true,
+      "role": "confirmar",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "musica",
+        "judicial",
+        "actualidad",
+        "internacional"
+      ],
+      "strength": "Informa fallos y multas con detalle (ej. la multa por dichos de Sergio Rojas).",
+      "caution": "Igual conviene mirar qué fuente cita cada nota.",
+      "backing": "El propio BioBio informa 65% de confianza en el Digital News Report 2026. Mide noticias en general, no farándula.",
+      "homepage": "https://www.biobiochile.cl/",
+      "sections": [
+        {
+          "label": "Espectáculos y TV",
+          "url": "https://www.biobiochile.cl/lista/categorias/espectaculos-y-tv"
+        },
+        {
+          "label": "Dopamina",
+          "url": "https://www.biobiochile.cl/lista/categorias/dopamina"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "news-sitemap",
+          "url": "https://www.biobiochile.cl/static/google-news-sitemap.xml",
+          "verified": true,
+          "primary": true,
+          "note": "Sitemap de Google News, el único de BioBio que va al día. /news-sitemap.xml quedó congelado en julio de 2025 y el RSS de Feedburner en noviembre de 2026."
+        },
+        {
+          "kind": "rss",
+          "url": "https://feeds.feedburner.com/radiobiobio/NNeJ",
+          "verified": true,
+          "stale": true
+        }
+      ]
+    },
+    {
+      "id": "lacuarta",
+      "name": "La Cuarta / Glamorama",
+      "short": "LC4",
+      "type": "medio",
+      "group": "copesa",
+      "trust": "alta",
+      "rumorRisk": "medio",
+      "bylines": "parcial",
+      "reach": 0.9,
+      "enabled": true,
+      "role": "confirmar",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "musica",
+        "judicial",
+        "actualidad"
+      ],
+      "strength": "Famosos, TV, entrevistas, Copihue de Oro y crónica. Estilo popular y con chilenismos.",
+      "caution": "Mezcla notas con contenido de auspiciadores de sus eventos.",
+      "homepage": "https://www.lacuarta.com/",
+      "sections": [
+        {
+          "label": "Glamorama",
+          "url": "https://www.lacuarta.com/glamorama/"
+        },
+        {
+          "label": "Espectáculos",
+          "url": "https://www.lacuarta.com/espectaculos/"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "news-sitemap",
+          "url": "https://www.lacuarta.com/arc/outboundfeeds/news-sitemap/?outputType=xml",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "pagina7",
+      "name": "Página 7",
+      "short": "P7",
+      "type": "medio",
+      "group": "biobio",
+      "trust": "media",
+      "rumorRisk": "medio",
+      "bylines": "si",
+      "reach": 0.8,
+      "enabled": true,
+      "role": "confirmar",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "musica",
+        "judicial",
+        "actualidad",
+        "internacional"
+      ],
+      "strength": "Entrevistas propias.",
+      "caution": "Mismo grupo que BioBioChile: no la cuentes como segunda confirmación independiente.",
+      "homepage": "https://www.pagina7.cl/",
+      "sections": [
+        {
+          "label": "Entrevistas",
+          "url": "https://www.pagina7.cl/entrevistas/"
+        },
+        {
+          "label": "Redes Sociales",
+          "url": "https://www.pagina7.cl/redes-sociales/"
+        },
+        {
+          "label": "Entretención",
+          "url": "https://www.pagina7.cl/entretencion/"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "news-sitemap",
+          "url": "https://www.pagina7.cl/_files/sitemaps/sitemap_news.xml",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "24horas",
+      "name": "24 Horas",
+      "short": "24H",
+      "type": "tv",
+      "group": "tvn",
+      "trust": "media",
+      "rumorRisk": "bajo",
+      "bylines": "parcial",
+      "reach": 0.7,
+      "enabled": false,
+      "role": "desmentidos",
+      "areas": [
+        "tv",
+        "famosos",
+        "musica",
+        "actualidad"
+      ],
+      "strength": "Desmentidos y declaraciones oficiales.",
+      "caution": "Puede cubrir con más interés los programas de su propio canal.",
+      "homepage": "https://www.24horas.cl/",
+      "sections": [
+        {
+          "label": "Espectáculos",
+          "url": "https://www.24horas.cl/espectaculos"
+        }
+      ],
+      "endpoints": [],
+      "unavailable": "No publica RSS ni news-sitemap: su sitemap solo tiene archivos mensuales comprimidos, inservibles para último minuto. Queda como enlace manual."
+    },
+    {
+      "id": "meganoticias",
+      "name": "Meganoticias",
+      "short": "MEGA",
+      "type": "tv",
+      "group": "mega",
+      "trust": "media",
+      "rumorRisk": "bajo",
+      "bylines": "parcial",
+      "reach": 0.75,
+      "enabled": true,
+      "role": "desmentidos",
+      "areas": [
+        "tv",
+        "famosos",
+        "actualidad"
+      ],
+      "strength": "Desmentidos y declaraciones oficiales.",
+      "caution": "Puede cubrir con más interés los programas de su propio canal.",
+      "homepage": "https://www.meganoticias.cl/",
+      "sections": [
+        {
+          "label": "Espectáculos",
+          "url": "https://www.meganoticias.cl/espectaculos/"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "news-sitemap",
+          "url": "https://www.meganoticias.cl/sitemaps/sitemap-news.xml",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "fmdos",
+      "name": "FMDos",
+      "short": "FM2",
+      "type": "radio",
+      "group": "prisa",
+      "trust": "media",
+      "rumorRisk": "medio",
+      "bylines": "si",
+      "reach": 0.6,
+      "enabled": true,
+      "role": "liviano",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "musica",
+        "actualidad",
+        "internacional"
+      ],
+      "strength": "Notas firmadas y algunas entrevistas exclusivas. Música y espectáculo liviano.",
+      "caution": "Mismo grupo que Corazón, Pudahuel y ADN.",
+      "homepage": "https://www.fmdos.cl/",
+      "sections": [
+        {
+          "label": "Espectáculos",
+          "url": "https://www.fmdos.cl/espectaculos/"
+        },
+        {
+          "label": "Tendencias",
+          "url": "https://www.fmdos.cl/tendencias/"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://www.fmdos.cl/feed/",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "elfiltrador",
+      "name": "El Filtrador",
+      "short": "FILT",
+      "type": "portal",
+      "group": "indep",
+      "trust": "media",
+      "rumorRisk": "medio",
+      "bylines": "si",
+      "reach": 0.65,
+      "enabled": true,
+      "role": "primicia",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "judicial"
+      ],
+      "strength": "Industria de la TV, rating y movimientos de canales.",
+      "caution": "En rating cita datos “a los que tuvo acceso”, que no puedes comprobar.",
+      "homepage": "https://elfiltrador.com/",
+      "sections": [
+        {
+          "label": "Exclusiva",
+          "url": "https://elfiltrador.com/category/exclusiva/"
+        },
+        {
+          "label": "TV",
+          "url": "https://elfiltrador.com/category/tv/"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "sitemap-index-last",
+          "url": "https://elfiltrador.com/sitemap_index.xml",
+          "match": "post-sitemap",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "tecache",
+      "name": "Te Caché",
+      "short": "TC",
+      "type": "portal",
+      "group": "indep",
+      "trust": "media",
+      "rumorRisk": "medio",
+      "bylines": "parcial",
+      "reach": 0.7,
+      "enabled": true,
+      "role": "primicia",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "musica",
+        "judicial",
+        "actualidad",
+        "internacional"
+      ],
+      "strength": "Declara más de 14 años y 4 millones de personas al mes.",
+      "caution": "Notas firmadas a veces solo con nombre e inicial.",
+      "homepage": "https://tecache.cl/",
+      "sections": [
+        {
+          "label": "Farándula chilena",
+          "url": "https://tecache.cl/category/farandula-chilena/"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://tecache.cl/feed/",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "fotech",
+      "name": "Fotech",
+      "short": "FTC",
+      "type": "portal",
+      "group": "indep",
+      "trust": "media",
+      "rumorRisk": "medio",
+      "bylines": "si",
+      "reach": 0.55,
+      "enabled": true,
+      "role": "primicia",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos"
+      ],
+      "strength": "Espectáculos, TV chilena, realities y tendencias.",
+      "caution": "",
+      "homepage": "https://www.fotech.cl/",
+      "sections": [
+        {
+          "label": "Espectáculos",
+          "url": "https://www.fotech.cl/category/espectaculos/"
+        }
+      ],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://www.fotech.cl/feed/",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "copuchando",
+      "name": "Copuchando",
+      "short": "COP",
+      "type": "portal",
+      "group": "indep",
+      "trust": "media",
+      "rumorRisk": "medio",
+      "bylines": "no",
+      "reach": 0.5,
+      "enabled": true,
+      "role": "primicia",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "musica",
+        "judicial",
+        "actualidad",
+        "internacional"
+      ],
+      "strength": "Cubre casi todas las áreas.",
+      "caution": "Su logo es de agosto de 2026, parece nuevo. No vi firmas en la portada.",
+      "homepage": "https://copuchando.cl/",
+      "sections": [],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://copuchando.cl/feed/",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "lacvc",
+      "name": "La CVC",
+      "short": "CVC",
+      "type": "blog",
+      "group": "indep",
+      "trust": "media",
+      "rumorRisk": "medio",
+      "bylines": "parcial",
+      "reach": 0.45,
+      "enabled": false,
+      "role": "primicia",
+      "areas": [
+        "tv",
+        "realities",
+        "famosos",
+        "judicial",
+        "actualidad"
+      ],
+      "strength": "Realities. Enlaza política editorial, correcciones y contacto.",
+      "caution": "Titulares que ocultan el nombre del protagonista.",
+      "homepage": "https://lacvc.cl/",
+      "sections": [],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://lacvc.cl/feed/",
+          "verified": false,
+          "primary": true
+        }
+      ],
+      "unavailable": "El dominio lacvc.cl no resuelve DNS desde el verificador. Si conoces el dominio correcto, cámbialo en data/sources.json y actívala."
+    },
+    {
+      "id": "malditafarandula",
+      "name": "Maldita Farándula",
+      "short": "MF",
+      "type": "portal",
+      "group": "ccs",
+      "trust": "baja",
+      "rumorRisk": "alto",
+      "bylines": "no",
+      "reach": 0.3,
+      "enabled": true,
+      "role": "aviso",
+      "areas": [
+        "famosos",
+        "judicial",
+        "internacional"
+      ],
+      "strength": "",
+      "caution": "Se presenta como sitio controversial. Frecuencia baja. Varias piezas sobre los mismos personajes, con tono de denuncia u opinión.",
+      "homepage": "https://www.malditafarandula.cl/",
+      "sections": [],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://www.malditafarandula.cl/feed/",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "fastcheck",
+      "name": "Fast Check CL",
+      "short": "FCK",
+      "type": "verificador",
+      "group": "indep",
+      "trust": "alta",
+      "rumorRisk": "bajo",
+      "bylines": "si",
+      "reach": 0.6,
+      "enabled": true,
+      "role": "verificar",
+      "areas": [
+        "actualidad",
+        "internacional"
+      ],
+      "strength": "En la red internacional de verificadores desde 2021.",
+      "caution": "Se enfoca en actualidad y virales más que en farándula.",
+      "homepage": "https://www.fastcheck.cl/",
+      "sections": [],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://www.fastcheck.cl/feed/",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    },
+    {
+      "id": "malaespina",
+      "name": "Mala Espina",
+      "short": "ME",
+      "type": "verificador",
+      "group": "indep",
+      "trust": "alta",
+      "rumorRisk": "bajo",
+      "bylines": "si",
+      "reach": 0.55,
+      "enabled": true,
+      "role": "verificar",
+      "areas": [
+        "actualidad",
+        "internacional"
+      ],
+      "strength": "Lideró la alianza Comprueba junto a otros medios.",
+      "caution": "Se enfoca en actualidad y virales más que en farándula.",
+      "homepage": "https://malaespina.cl/",
+      "sections": [],
+      "endpoints": [
+        {
+          "kind": "rss",
+          "url": "https://malaespina.cl/feed/",
+          "verified": true,
+          "primary": true
+        }
+      ]
+    }
+  ],
+  "watchAccounts": [
+    {
+      "id": "infama",
+      "name": "Infama",
+      "platform": "instagram",
+      "handle": "infama",
+      "followers": null,
+      "trust": "baja",
+      "rumorRisk": "alto",
+      "focus": "Primicias de farándula",
+      "note": "Autoría anónima. Cecilia Gutiérrez negó ser la dueña. Hay desmentidos de famosos a publicaciones suyas. Úsala para enterarte temprano, nunca como confirmación.",
+      "url": "https://www.instagram.com/infama/"
+    },
+    {
+      "id": "carnetalactm",
+      "name": "Carnet a la CTM",
+      "platform": "instagram",
+      "handle": "carnetalactm",
+      "followers": 127000,
+      "trust": "baja",
+      "rumorRisk": "alto",
+      "focus": "Farándula popular",
+      "note": "Cifras de resultados de búsqueda, pueden estar desactualizadas.",
+      "url": "https://www.instagram.com/carnetalactm/"
+    },
+    {
+      "id": "copuchaschilensis",
+      "name": "Copuchas Chilensis",
+      "platform": "instagram",
+      "handle": "copuchaschilensis",
+      "followers": 86000,
+      "trust": "baja",
+      "rumorRisk": "alto",
+      "focus": "Farándula y exclusivas",
+      "note": "Cifras de resultados de búsqueda, pueden estar desactualizadas.",
+      "url": "https://www.instagram.com/copuchaschilensis/"
+    },
+    {
+      "id": "realitychilecopuchas",
+      "name": "Reality Chile Copuchas",
+      "platform": "instagram",
+      "handle": "realitychilecopuchas",
+      "followers": 75000,
+      "trust": "baja",
+      "rumorRisk": "alto",
+      "focus": "Noticias y opinión",
+      "note": "Cifras de resultados de búsqueda, pueden estar desactualizadas.",
+      "url": "https://www.instagram.com/realitychilecopuchas/"
+    },
+    {
+      "id": "faranduleando",
+      "name": "Faranduleando",
+      "platform": "instagram",
+      "handle": "faranduleando",
+      "followers": 32000,
+      "trust": "baja",
+      "rumorRisk": "alto",
+      "focus": "Farándula y cahuines",
+      "note": "Cifras de resultados de búsqueda, pueden estar desactualizadas.",
+      "url": "https://www.instagram.com/faranduleando/"
+    }
+  ],
+  "playbook": [
+    {
+      "need": "Confirmar un cahuín",
+      "first": "biobiochile",
+      "second": "lacuarta"
+    },
+    {
+      "need": "Juicios, multas y querellas",
+      "first": "biobiochile",
+      "second": "pagina7"
+    },
+    {
+      "need": "Enterarte primero",
+      "first": "infama",
+      "second": "tecache"
+    },
+    {
+      "need": "Rating, canales y despidos",
+      "first": "elfiltrador",
+      "second": "tecache"
+    },
+    {
+      "need": "Entrevistas a famosos",
+      "first": "pagina7",
+      "second": "lacuarta"
+    },
+    {
+      "need": "Realities",
+      "first": "lacvc",
+      "second": "tecache"
+    },
+    {
+      "need": "Música y espectáculo liviano",
+      "first": "fmdos",
+      "second": "lacuarta"
+    },
+    {
+      "need": "Desmentir algo viral",
+      "first": "fastcheck",
+      "second": "malaespina"
+    }
+  ]
+}

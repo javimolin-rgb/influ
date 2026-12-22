@@ -1,0 +1,234 @@
+/**
+ * extract.js — de una nota a una ficha para grabar.
+ * Saca idea central, puntos clave, qué falta confirmar y el gancho.
+ *
+ * El resumen es extractivo: elige y ordena frases que el medio ya escribió,
+ * nunca inventa texto. Si una frase aparece en la ficha, está en la nota.
+ */
+import { clean, sentences, tokens, tokenSet, jaccard, containment, truncate, upperFirst, wordCount, speakSeconds, titleCore } from './text.js';
+import { analyzeSignals, VERDICTS } from './signals.js';
+import { extractDates, primaryDate } from './dates.js';
+import { extractEntities, extractQuotes } from './entities.js';
+
+/* Frases de relleno que la prensa pone al final y no aportan al contenido. */
+const RUIDO = /^(?:(?:tambi[ée]n )?(?:puedes )?lee(?:r)? (?:tambi[ée]n|m[áa]s)|ver resumen|resumen|lee tambi[ée]n|te puede interesar|revisa (?:ac[áa]|aqu[íi])|mira (?:ac[áa]|aqu[íi])|s[íi]guenos|suscr[íi]bete|descarga la app|compartir|comentarios?|publicidad|foto[s]?:|imagen:|cr[ée]ditos?:|fuente:|etiquetas?:|tags?:|\(.*\)$)/i;
+
+/* Bloques de "notas relacionadas": el medio pega titular + fecha al final del
+   cuerpo. Se reconocen porque terminan en un día y mes sin punto final. */
+const RELACIONADA = /(?:lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo)\s+\d{1,2}\s+(?:de\s+)?(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)/i;
+
+const esRuido = (s) => {
+  const t = s.trim();
+  if (RUIDO.test(t)) return true;
+  if (wordCount(t) < 4) return true;
+  if (/^[\W\d]+$/.test(t)) return true;
+  // Titular de nota relacionada: lleva la fecha pegada y no cierra con punto.
+  if (RELACIONADA.test(t) && !/[.!?]\s*$/.test(t)) return true;
+  if (/\|\s*(?:BioBioChile|La Cuarta|P[áa]gina 7|Meganoticias|24 Horas)\s*$/i.test(t)) return true;
+  if (/(?:tambi[ée]n puedes leer|lee tambi[ée]n|te puede interesar|ver resumen)/i.test(t)) return true;
+  return false;
+};
+
+/** Frecuencia de términos normalizada: el "centroide" del documento. */
+function centroid(sents) {
+  const df = new Map();
+  for (const s of sents) for (const t of new Set(tokens(s))) df.set(t, (df.get(t) || 0) + 1);
+  const tf = new Map();
+  for (const s of sents) for (const t of tokens(s)) tf.set(t, (tf.get(t) || 0) + 1);
+  const n = sents.length || 1;
+  const w = new Map();
+  for (const [t, f] of tf) {
+    const idf = Math.log(1 + n / (1 + (df.get(t) || 0)));
+    w.set(t, f * (0.5 + idf));
+  }
+  const max = Math.max(1, ...w.values());
+  for (const [t, v] of w) w.set(t, v / max);
+  return w;
+}
+
+/**
+ * Resumen extractivo con MMR: puntúa por centroide + cercanía al titular +
+ * posición, y penaliza lo que ya se parece a lo elegido, para no repetir.
+ */
+function rank(sents, { title = '', want = 5, lambda = 0.72 } = {}) {
+  if (!sents.length) return [];
+  const w = centroid(sents);
+  const titleSet = tokenSet(title);
+
+  const scored = sents.map((s, i) => {
+    const tk = tokens(s);
+    const dense = tk.length ? tk.reduce((a, t) => a + (w.get(t) || 0), 0) / Math.sqrt(tk.length) : 0;
+    const titleSim = jaccard(tokenSet(s), titleSet);
+    const pos = 1 / (1 + i * 0.28);                       // la entradilla pesa más
+    const lenPenalty = wordCount(s) > 48 ? 0.75 : wordCount(s) < 7 ? 0.6 : 1;
+    const hasFact = /\d|[«"“]/.test(s) ? 1.12 : 1;         // cifras y citas suman
+    return { text: clean(s), i, base: (dense * 0.52 + titleSim * 0.26 + pos * 0.22) * lenPenalty * hasFact };
+  });
+
+  const picked = [];
+  const pool = [...scored].sort((a, b) => b.base - a.base);
+  while (picked.length < want && pool.length) {
+    let best = null, bestVal = -Infinity;
+    for (const c of pool) {
+      const red = picked.length ? Math.max(...picked.map((p) => jaccard(tokenSet(c.text), tokenSet(p.text)))) : 0;
+      const val = lambda * c.base - (1 - lambda) * red * 2;
+      if (val > bestVal) { bestVal = val; best = c; }
+    }
+    if (!best || bestVal < 0.04) break;
+    picked.push(best);
+    pool.splice(pool.indexOf(best), 1);
+  }
+  return picked.sort((a, b) => a.i - b.i);
+}
+
+/**
+ * Construye la ficha completa de una nota.
+ * @param {object} item nota normalizada
+ * @param {object} source ficha del medio en data/sources.json
+ */
+export function buildBrief(item = {}, source = {}) {
+  const title = clean(item.title || '');
+  const summary = clean(item.summary || '');
+  const body = clean(item.body || '');
+  const full = [summary, body].filter(Boolean).join('\n');
+
+  const sents = sentences(full).filter((s) => !esRuido(s));
+  const entities = extractEntities({ title, summary, body });
+  const signals = analyzeSignals({ title, summary, body, sourceId: source.id });
+  const dates = extractDates(`${title}\n${full}`, item.published || Date.now());
+  const quotes = extractQuotes(full);
+
+  /* ── Idea central ───────────────────────────────────────────────
+     La entradilla real si existe y aporta; si no, la frase mejor
+     puntuada; si no hay cuerpo, el titular limpio. */
+  const ranked = rank(sents, { title, want: 6 });
+  const lead = sents.find((s) => wordCount(s) >= 9 && wordCount(s) <= 55 && jaccard(tokenSet(s), tokenSet(title)) > 0.08);
+  const central = clean(lead || ranked[0]?.text || summary || titleCore(title));
+
+  /* ── Puntos clave ──────────────────────────────────────────────
+     Se excluye la frase usada como idea central para no repetirla. */
+  const centralSet = tokenSet(central);
+  const keyPoints = [];
+  for (const r of ranked) {
+    const set = tokenSet(r.text);
+    // Fuera si repite la idea central, aunque sea un recorte de ella…
+    if (jaccard(set, centralSet) >= 0.5 || containment(set, centralSet) >= 0.72) continue;
+    // …y fuera si repite un punto ya elegido.
+    if (keyPoints.some((k) => containment(set, tokenSet(k.text)) >= 0.72)) continue;
+    keyPoints.push({ text: r.text, seconds: speakSeconds(r.text) });
+    if (keyPoints.length >= 5) break;
+  }
+
+  /* ── Qué falta confirmar ───────────────────────────────────────
+     Sale de las señales de alerta y de las reglas de la Guía. */
+  const pendientes = [];
+  for (const s of signals.signals) {
+    if (s.tipo === 'buena') continue;
+    pendientes.push({ label: s.label, why: s.means, quote: s.evidence?.[0]?.quote || '' });
+  }
+  if (!signals.signals.some((s) => s.id === 'respuestaAludido')) {
+    pendientes.push({ label: 'Falta la respuesta del aludido', why: 'Revisa si la persona contestó en sus redes antes de darlo por cerrado.', quote: '' });
+  }
+  if (source.trust === 'baja') {
+    pendientes.push({ label: `${source.name} es fuente de aviso`, why: 'La Guía lo clasifica como confianza baja. No lo compartas sin otra fuente.', quote: '' });
+  }
+  if (source.id === 'elfiltrador' && /rating|puntos/i.test(full)) {
+    pendientes.push({ label: 'Cifras de rating no comprobables', why: 'El Filtrador cita datos “a los que tuvo acceso”. No los presentes como oficiales.', quote: '' });
+  }
+
+  /* ── Ángulo y gancho ───────────────────────────────────────────── */
+  const who = entities.protagonist?.name || entities.canales[0]?.name || entities.programas[0]?.name || null;
+  const when = primaryDate(dates);
+  const topFigure = entities.figures[0] || null;
+  const topQuote = quotes.sort((a, b) => (a.length > 140 ? 1 : 0) - (b.length > 140 ? 1 : 0) || b.length - a.length)[0] || null;
+
+  const hooks = buildHooks({ title, who, topQuote, topFigure, verdict: signals.verdict, source });
+
+  return {
+    central,
+    centralSeconds: speakSeconds(central),
+    keyPoints,
+    pendientes: dedupeBy(pendientes, (p) => p.label).slice(0, 6),
+    entities,
+    quotes,
+    dates,
+    primaryDate: when,
+    signals: signals.signals,
+    sensitive: signals.sensitive,
+    verdict: signals.verdict,
+    verdictInfo: VERDICTS[signals.verdict],
+    signalScore: signals.score,
+    hooks,
+    who,
+    area: areaFromUrl(item.url) || guessArea(`${title} ${full}`, entities),
+    readSeconds: speakSeconds(full),
+    hasBody: body.length > 200,
+  };
+}
+
+function dedupeBy(arr, key) {
+  const seen = new Set();
+  return arr.filter((x) => { const k = key(x); if (seen.has(k)) return false; seen.add(k); return true; });
+}
+
+/** Cinco aperturas posibles, construidas con material de la nota. */
+function buildHooks({ title, who, topQuote, topFigure, verdict, source }) {
+  const t = titleCore(title);
+  const out = [];
+  if (topQuote) out.push({ tipo: 'cita', text: `"${truncate(topQuote.text, 90)}"${topQuote.speaker ? ` — eso dijo ${topQuote.speaker}.` : '.'}` });
+  if (who) out.push({ tipo: 'nombre', text: `${who}. Anota ese nombre, porque hoy no se habla de otra cosa.` });
+  if (topFigure) out.push({ tipo: 'cifra', text: `${topFigure.raw}. Esa es la cifra, y te explico de dónde sale.` });
+  if (verdict === 'sin-confirmar' || verdict === 'no-verificable') {
+    out.push({ tipo: 'duda', text: `Ojo con esto, porque lo están dando por hecho y todavía no está confirmado.` });
+  } else {
+    out.push({ tipo: 'noticia', text: `Esto se confirmó recién y te lo cuento en un minuto.` });
+  }
+  out.push({ tipo: 'pregunta', text: `¿Supiste lo de ${who || truncate(t, 40)}? Porque pasó hace poco.` });
+  out.push({ tipo: 'contexto', text: `Lo leí en ${source.name || 'la fuente'} y necesito que lo sepas.` });
+  return dedupeBy(out, (h) => h.text).slice(0, 5);
+}
+
+/**
+ * Área por la ruta de la URL. Es la señal más fiable: el propio medio ya
+ * clasificó la nota al publicarla en /espectaculos/, /nacional/ o /tendencias/.
+ */
+export function areaFromUrl(url = '') {
+  const p = String(url).toLowerCase();
+  if (/\/(espectaculos|farandula|glamorama|entretencion|famosos|celebridades)\b/.test(p)) return 'famosos';
+  if (/\/(redes-sociales|viral|tendencias|dopamina)\b/.test(p)) return 'famosos';
+  if (/\/(reality|realities|gran-hermano|tierra-brava)\b/.test(p)) return 'realities';
+  if (/\/(tv|television|rating|series-y-cine|cine|teleseries)\b/.test(p)) return 'tv';
+  if (/\/(musica|conciertos|festivales)\b/.test(p)) return 'musica';
+  if (/\/(judicial|tribunales|policial)\b/.test(p)) return 'judicial';
+  if (/\/(internacional|mundo)\b/.test(p)) return 'internacional';
+  if (/\/(nacional|politica|economia|sociedad|regiones|ciencia|salud|educacion|deportes|actualidad)\b/.test(p)) return 'actualidad';
+  return null;
+}
+
+/** Área temática de la nota, según el vocabulario que usa. */
+export function guessArea(text = '', entities = {}) {
+  const t = text.toLowerCase();
+  const score = {
+    judicial: /\b(querella|demanda judicial|fallo|sentencia|juicio|formaliz|imputad|audiencia|juzgado|abogad[oa]|multa de)/.test(t) ? 3 : 0,
+    realities: (entities.programas || []).some((p) => p.tipo === 'reality') ? 3 : /\breality|particip|eliminad|placa|nominaci/.test(t) ? 2 : 0,
+    tv: /\brating|puntos|matinal|canal|programa|estelar|televisi|conductor|animador|panelista|despid/.test(t) ? 2 : 0,
+    musica: /\bcanci[óo]n|disco|[áa]lbum|concierto|gira|festival|cantante|banda|single|spotify/.test(t) ? 2 : 0,
+    famosos: /\bpareja|relaci[óo]n|pololeo|separaci[óo]n|quiebre|romance|embarazo|matrimonio|instagram|tiktok|redes/.test(t) ? 2 : 0,
+    internacional: /\bestados unidos|espa[ñn]a|argentina|m[ée]xico|colombia|hollywood|eeuu|brasil/.test(t) ? 2 : 0,
+    actualidad: /\bgobierno|ministr|elecci[óo]n|congreso|alcald|sismo|temporal|emergencia|crisis|contaminaci[óo]n|polic[íi]a|delincuencia|presidente de la rep[úu]blica/.test(t) ? 3 : 0,
+  };
+  const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
+  return best && best[1] > 0 ? best[0] : 'famosos';
+}
+
+/** Línea de tiempo del caso a partir de las fechas detectadas. */
+export function buildTimeline(brief, item) {
+  const events = [];
+  if (item.published) events.push({ when: item.published, label: `Publicado por ${item.sourceName || 'la fuente'}`, kind: 'publicacion' });
+  for (const d of brief.dates) {
+    if (!d.date) continue;
+    events.push({ when: `${d.date}${d.time ? 'T' + d.time : ''}`, label: upperFirst(d.raw), kind: d.kind });
+  }
+  return dedupeBy(events, (e) => `${e.when}|${e.label}`)
+    .sort((a, b) => new Date(a.when) - new Date(b.when));
+}

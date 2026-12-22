@@ -1,0 +1,246 @@
+/**
+ * app.js — arranque, navegación y actualización.
+ */
+import { h, icon, mount, $, toast } from './core/dom.js';
+import { state, set, subscribe, save } from './core/store.js';
+import { relativeLabel } from './analysis/dates.js';
+import { renderRadar } from './views/radar.js';
+import { renderCaso } from './views/caso.js';
+import { renderCalendario } from './views/calendario.js';
+import { renderEstudio } from './views/estudio.js';
+import { renderFuentes } from './views/fuentes.js';
+
+const BASE = new URL('.', location.href);
+const VISTAS = {
+  radar:      { label: 'Radar',      icon: 'radar',    titulo: 'Radar',      sub: 'último minuto' },
+  caso:       { label: 'Caso',       icon: 'case',     titulo: 'Caso',       sub: 'ficha para grabar' },
+  estudio:    { label: 'Estudio',    icon: 'studio',   titulo: 'Estudio',    sub: 'guion y teleprónter' },
+  calendario: { label: 'Calendario', icon: 'calendar', titulo: 'Calendario', sub: 'plan de contenido' },
+  fuentes:    { label: 'Fuentes',    icon: 'sources',  titulo: 'Fuentes',    sub: 'registro de medios' },
+};
+
+/* ── carga de datos ───────────────────────────────────────── */
+
+async function cargarJson(nombre, obligatorio = true) {
+  const res = await fetch(new URL(`data/${nombre}`, BASE), { cache: 'no-store' });
+  if (!res.ok) {
+    if (obligatorio) throw new Error(`No se pudo leer data/${nombre} (HTTP ${res.status}).`);
+    return null;
+  }
+  return res.json();
+}
+
+async function cargarTodo() {
+  set({ cargando: true, ultimoError: null }, { persist: false });
+  try {
+    const [registry, feed, status] = await Promise.all([
+      cargarJson('sources.json'),
+      cargarJson('feed.json', false),
+      cargarJson('status.json', false),
+    ]);
+    set({ registry, feed, status, cargando: false }, { persist: false });
+    if (!feed) toast('Todavía no hay datos recolectados. Pulsa “Actualizar ahora” o espera a que corra la Acción.', 'bad');
+  } catch (e) {
+    set({ cargando: false, ultimoError: e.message }, { persist: false });
+    toast(e.message, 'bad');
+  }
+}
+
+/** Trae los medios en vivo desde el navegador. */
+async function actualizarEnVivo() {
+  if (state.cargando) return;
+  if (!state.registry) return toast('Falta el registro de medios.', 'bad');
+  set({ cargando: true, ultimoError: null }, { persist: false });
+  pintarPulso('loading', 'consultando medios…');
+
+  try {
+    const { refrescarEnVivo } = await import('./ingest/live.js');
+    const feed = await refrescarEnVivo(state.registry, state.feed, ({ hechos, total, medio }) => {
+      pintarPulso('loading', `${hechos}/${total} · ${medio}`);
+    });
+    const fallidos = (feed.estado || []).filter((s) => !s.ok);
+    set({ feed, cargando: false }, { persist: false });
+    toast(fallidos.length
+      ? `${feed.counts.clusters} casos. ${fallidos.length} medio(s) no respondieron: ${fallidos.map((f) => f.name).join(', ')}.`
+      : `${feed.counts.clusters} casos de ${feed.counts.sourcesOk} medios.`, fallidos.length ? '' : 'ok');
+  } catch (e) {
+    set({ cargando: false, ultimoError: e.message }, { persist: false });
+    toast(`No se pudo actualizar en vivo: ${e.message}`, 'bad');
+  }
+}
+
+/* ── estructura ───────────────────────────────────────────── */
+
+function construirRail() {
+  const nav = h('nav', { class: 'nav', 'aria-label': 'Secciones' },
+    Object.entries(VISTAS).map(([id, v]) => h('button', {
+      class: 'nav-item', type: 'button', id: `nav-${id}`,
+      onclick: () => irA(id),
+    }, icon(v.icon), h('span', {}, v.label), h('span', { class: 'nav-count', id: `count-${id}` }))));
+
+  return h('aside', { class: 'rail' },
+    h('div', { class: 'brand' },
+      h('div', { class: 'brand-mark' }, 'R'),
+      h('div', {}, h('div', { class: 'brand-name' }, 'Radar'), h('div', { class: 'brand-sub' }, 'Chile · minuto a minuto'))),
+    nav,
+    h('div', { class: 'rail-foot' },
+      h('button', {
+        class: 'nav-item', type: 'button', title: 'Cambiar entre claro y oscuro',
+        onclick: () => {
+          const t = state.tema === 'claro' ? 'oscuro' : 'claro';
+          set({ tema: t });
+          document.documentElement.dataset.tema = t;
+        },
+      }, icon(state.tema === 'claro' ? 'moon' : 'sun'), h('span', {}, state.tema === 'claro' ? 'Oscuro' : 'Claro')),
+      h('a', { class: 'nav-item', href: 'https://github.com/javimolin-rgb/influ', target: '_blank', rel: 'noopener noreferrer' },
+        icon('link'), h('span', {}, 'Repositorio'))),
+  );
+}
+
+let pulsoEl, subEl, tituloEl;
+
+function construirTopbar() {
+  pulsoEl = h('span', { class: 'pulse', id: 'pulso' }, h('span', { class: 'pulse-dot' }), h('span', { class: 'pulse-txt' }, 'cargando…'));
+  tituloEl = h('h1', {}, 'Radar');
+  subEl = h('span', { class: 'topbar-sub' }, '');
+
+  return h('header', { class: 'topbar' },
+    tituloEl, subEl,
+    h('span', { class: 'topbar-spacer' }),
+    pulsoEl,
+    h('button', {
+      class: 'btn btn-primary', type: 'button', id: 'btn-refrescar',
+      title: 'Consulta los medios en vivo, sin esperar a la recolección automática',
+      onclick: actualizarEnVivo,
+    }, icon('refresh', 'ico ico-sm'), h('span', {}, 'Actualizar ahora')),
+  );
+}
+
+function pintarPulso(estado, texto) {
+  if (!pulsoEl) return;
+  pulsoEl.dataset.state = estado;
+  pulsoEl.querySelector('.pulse-txt').textContent = texto;
+}
+
+function actualizarPulso() {
+  if (state.cargando) return;
+  if (state.ultimoError) return pintarPulso('error', 'sin datos');
+  const f = state.feed;
+  if (!f) return pintarPulso('error', 'sin datos');
+  const edad = (Date.now() - new Date(f.generated).getTime()) / 60000;
+  pintarPulso(edad > 25 ? 'stale' : 'ok',
+    `${f.counts.clusters} casos · ${relativeLabel(f.generated)}${f.generatedBy === 'navegador' ? ' (en vivo)' : ''}`);
+}
+
+/* ── navegación ───────────────────────────────────────────── */
+
+function irA(vista, { casoId } = {}) {
+  const patch = { vista };
+  if (casoId) patch.casoActivo = casoId;
+  set(patch);
+  location.hash = casoId ? `#/${vista}/${casoId}` : `#/${vista}`;
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function leerHash() {
+  const m = location.hash.match(/^#\/([a-z]+)(?:\/([\w-]+))?/i);
+  if (!m) return;
+  const vista = VISTAS[m[1]] ? m[1] : 'radar';
+  set({ vista, ...(m[2] ? { casoActivo: m[2] } : {}) }, { silent: true });
+}
+
+/* ── pintado ──────────────────────────────────────────────── */
+
+const raiz = {};
+
+function pintar() {
+  const v = state.vista;
+  for (const [id, el] of Object.entries(raiz)) el.hidden = id !== v;
+
+  for (const id of Object.keys(VISTAS)) {
+    const btn = document.getElementById(`nav-${id}`);
+    if (btn) id === v ? btn.setAttribute('aria-current', 'page') : btn.removeAttribute('aria-current');
+  }
+
+  const meta = VISTAS[v];
+  tituloEl.textContent = meta.titulo;
+  subEl.textContent = meta.sub;
+
+  const cCasos = document.getElementById('count-radar');
+  if (cCasos && state.feed) cCasos.textContent = String(state.feed.counts.clusters);
+  const cCal = document.getElementById('count-calendario');
+  if (cCal) cCal.textContent = state.calendario.length ? String(state.calendario.length) : '';
+
+  const opts = {
+    onAbrir: (id) => irA('caso', { casoId: id }),
+    onAbrirCaso: (id) => irA('caso', { casoId: id }),
+    onVolver: () => irA('radar'),
+    onIrEstudio: (id) => irA('estudio', { casoId: id }),
+  };
+
+  try {
+    if (v === 'radar')      renderRadar(raiz.radar, opts);
+    if (v === 'caso')       renderCaso(raiz.caso, opts);
+    if (v === 'estudio')    renderEstudio(raiz.estudio, opts);
+    if (v === 'calendario') renderCalendario(raiz.calendario, opts);
+    if (v === 'fuentes')    renderFuentes(raiz.fuentes);
+  } catch (e) {
+    console.error('[pintar]', e);
+    mount(raiz[v], h('div', { class: 'empty' }, icon('alert'),
+      h('h3', {}, 'Algo falló al dibujar esta vista'),
+      h('p', {}, e.message),
+      h('button', { class: 'btn', type: 'button', onclick: () => location.reload() }, 'Recargar')));
+  }
+
+  actualizarPulso();
+}
+
+/* ── arranque ─────────────────────────────────────────────── */
+
+function iniciar() {
+  document.documentElement.dataset.tema = state.tema;
+
+  const app = h('div', { class: 'app' });
+  const main = h('div', { class: 'main' }, construirTopbar());
+  for (const id of Object.keys(VISTAS)) {
+    raiz[id] = h('main', { class: 'view', id: `view-${id}`, hidden: true });
+    main.appendChild(raiz[id]);
+  }
+  app.append(construirRail(), main);
+  mount(document.getElementById('app') || document.body, app);
+
+  leerHash();
+  window.addEventListener('hashchange', () => { leerHash(); pintar(); });
+
+  subscribe(() => pintar());
+  pintar();
+
+  cargarTodo().then(pintar);
+
+  // Relee data/feed.json cada 2 minutos: la Acción publica cada 10,
+  // así que esto la alcanza poco después de cada tanda.
+  setInterval(async () => {
+    if (!state.autoRefrescar || state.cargando || document.hidden) return;
+    try {
+      const feed = await cargarJson('feed.json', false);
+      if (feed && feed.generated !== state.feed?.generated) {
+        set({ feed }, { persist: false });
+        toast(`Datos nuevos: ${feed.counts.clusters} casos`, 'ok');
+      }
+    } catch { /* sin conexión: se reintenta en el próximo ciclo */ }
+  }, 120000);
+
+  // Atajos
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, textarea, select')) return;
+    if (e.key === 'r') { e.preventDefault(); actualizarEnVivo(); }
+    if (e.key === '/') { e.preventDefault(); irA('radar'); setTimeout(() => $('input[type=search]')?.focus(), 60); }
+    const n = { 1: 'radar', 2: 'caso', 3: 'estudio', 4: 'calendario', 5: 'fuentes' }[e.key];
+    if (n) irA(n);
+  });
+
+  window.addEventListener('beforeunload', save);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);
+else iniciar();

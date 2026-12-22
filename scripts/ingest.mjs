@@ -1,0 +1,230 @@
+#!/usr/bin/env node
+/**
+ * ingest.mjs — recolector que corre en la Acción de GitHub.
+ *
+ * Lee cada medio de data/sources.json, normaliza las notas, enriquece las más
+ * recientes con el cuerpo real del artículo, construye la ficha de cada una,
+ * las agrupa por hecho y escribe data/feed.json para que la página lo lea.
+ *
+ * Usa exactamente los mismos módulos de análisis que el navegador, así que lo
+ * que ves en la página es lo que calculó esto.
+ *
+ * Uso:  node scripts/ingest.mjs [--limit N] [--no-enrich] [--source id] [--quiet]
+ */
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { fetchText, pool, sleep, UA } from '../assets/js/ingest/fetcher.js';
+import { loadEndpoint, dedupeItems, scrubChrome } from '../assets/js/ingest/normalize.js';
+import { parseArticleHtml } from '../assets/js/ingest/parsers.js';
+import { stripHtml, clean, truncate } from '../assets/js/analysis/text.js';
+import { buildBrief, buildTimeline } from '../assets/js/analysis/extract.js';
+import { scoreItem, scoreCluster } from '../assets/js/analysis/score.js';
+import { clusterItems, confirmationNote } from '../assets/js/analysis/cluster.js';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DATA = resolve(ROOT, 'data');
+
+/* ── opciones ─────────────────────────────────────────────────── */
+const argv = process.argv.slice(2);
+const opt = {
+  limit:   num('--limit', 300),
+  enrich:  !argv.includes('--no-enrich'),
+  enrichMax: num('--enrich-max', 45),
+  maxAgeH: num('--max-age', 48),
+  only:    val('--source'),
+  quiet:   argv.includes('--quiet'),
+};
+function num(flag, def) { const i = argv.indexOf(flag); return i >= 0 ? Number(argv[i + 1]) || def : def; }
+function val(flag) { const i = argv.indexOf(flag); return i >= 0 ? argv[i + 1] : null; }
+const log = (...a) => { if (!opt.quiet) console.log(...a); };
+
+/* ── recolección ──────────────────────────────────────────────── */
+
+async function main() {
+  const t0 = Date.now();
+  const registry = JSON.parse(await readFile(resolve(DATA, 'sources.json'), 'utf8'));
+  const sources = registry.sources.filter((s) => s.enabled && s.endpoints?.length && (!opt.only || s.id === opt.only));
+
+  log(`\n▶ Recolectando ${sources.length} medios…\n`);
+
+  const status = [];
+  const collected = [];
+
+  const results = await pool(sources, async (source) => {
+    const endpoints = [...source.endpoints].sort((a, b) => (b.primary ? 1 : 0) - (a.primary ? 1 : 0));
+    const errores = [];
+    for (const ep of endpoints) {
+      try {
+        const { items, format } = await loadEndpoint(ep, source, {
+          fetchText, groups: registry.groups, maxAgeH: opt.maxAgeH, limit: 60,
+        });
+        // Cero notas recientes casi siempre significa endpoint congelado
+        // (le pasa al news-sitemap viejo de BioBio). Se prueba el siguiente
+        // antes de darlo por bueno; si no hay otro, se informa igual.
+        if (!items.length && ep !== endpoints[endpoints.length - 1]) {
+          errores.push(`${ep.url} → sin notas en las últimas ${opt.maxAgeH} h`);
+          continue;
+        }
+        return { source, items, format, endpoint: ep.url, errores };
+      } catch (e) {
+        errores.push(`${ep.url} → ${e.message}`);
+      }
+    }
+    throw Object.assign(new Error(errores.join(' | ')), { source });
+  }, 5);
+
+  for (const r of results) {
+    if (r.ok) {
+      const { source, items, format, endpoint } = r.value;
+      collected.push(...items);
+      status.push({ id: source.id, name: source.name, ok: true, count: items.length, format, endpoint, newest: items[0]?.published || null });
+      log(`  ✓ ${source.name.padEnd(24)} ${String(items.length).padStart(3)} notas  [${format}]`);
+    } else {
+      const s = r.error.source || r.item;
+      status.push({ id: s?.id, name: s?.name, ok: false, count: 0, error: truncate(r.error.message, 240) });
+      log(`  ✗ ${(s?.name || '?').padEnd(24)} ${truncate(r.error.message, 90)}`);
+    }
+  }
+
+  // Medios sin endpoint en vivo: quedan registrados para que la página lo diga.
+  for (const s of registry.sources.filter((x) => !x.enabled || !x.endpoints?.length)) {
+    status.push({ id: s.id, name: s.name, ok: false, count: 0, disabled: true, error: s.unavailable || 'Desactivado en data/sources.json' });
+  }
+
+  let items = dedupeItems(collected)
+    .sort((a, b) => new Date(b.published || 0) - new Date(a.published || 0))
+    .slice(0, opt.limit);
+  log(`\n  ${items.length} notas únicas tras deduplicar.`);
+
+  /* ── enriquecimiento ────────────────────────────────────────────
+     Solo las más recientes que no traen cuerpo. Se visita la página del
+     artículo para sacar JSON-LD y Open Graph: así hay puntos clave reales
+     y no solo el titular. Se limita el total y se espacia por dominio. */
+  if (opt.enrich) {
+    const faltantes = items.filter((i) => !i.body || i.body.length < 400).slice(0, opt.enrichMax);
+    log(`\n▶ Enriqueciendo ${faltantes.length} notas desde su página…`);
+    let ok = 0;
+    const porHost = new Map();
+    for (const i of faltantes) porHost.set(i.host, [...(porHost.get(i.host) || []), i]);
+
+    const tandas = await pool([...porHost.entries()], async ([host, lista]) => {
+      let n = 0;
+      for (const item of lista) {
+        try {
+          const { text } = await fetchText(item.url, { timeout: 12000, ttl: 0 });
+          const art = parseArticleHtml(text);
+          if (art.body) { item.body = scrubChrome(clean(stripHtml(art.body))).slice(0, 9000); n++; }
+          // Los sitemaps sin <news:title> dejan un titular armado con el slug;
+          // el de la página es el real.
+          if (item.titleFromSlug && art.title) { item.title = clean(art.title); item.titleFromSlug = false; }
+          if (!item.summary && art.summary) item.summary = clean(art.summary);
+          if (!item.image && art.image) item.image = art.image;
+          if (!item.author && art.author) item.author = clean(art.author);
+          if (!item.published && art.published) item.published = art.published;
+          if (art.section) item.section = clean(art.section);
+        } catch { /* una nota sin cuerpo no detiene el resto */ }
+        await sleep(350);                     // cortesía con el servidor
+      }
+      return n;
+    }, 4);
+    ok = tandas.reduce((a, r) => a + (r.ok ? r.value : 0), 0);
+    log(`  ✓ ${ok} notas con cuerpo completo.`);
+  }
+
+  /* ── análisis ─────────────────────────────────────────────────── */
+  log(`\n▶ Analizando…`);
+  const byId = Object.fromEntries(registry.sources.map((s) => [s.id, s]));
+  const now = Date.now();
+
+  for (const it of items) {
+    const source = byId[it.sourceId] || {};
+    const brief = buildBrief(it, source);
+    const { score, parts } = scoreItem(it, source, brief, now);
+    it.score = score;
+    it.scoreParts = parts;
+    it.area = brief.area;
+    it.brief = slimBrief(brief);
+    it.timeline = buildTimeline(brief, it).slice(0, 12);
+  }
+
+  const clusters = clusterItems(items).map((c) => {
+    const s = scoreCluster(c, now);
+    return {
+      id: c.id,
+      score: s.score,
+      heat: s.heat,
+      velocity: s.velocity,
+      size: c.size,
+      independentGroups: c.independentGroups,
+      groups: c.groups.map((g) => ({ group: g.group, groupName: g.groupName, sources: g.sources })),
+      sharedOwner: c.sharedOwner.map((g) => ({ groupName: g.groupName, sources: g.sources })),
+      firstSeen: c.firstSeen,
+      firstBy: c.firstBy,
+      latest: c.latest,
+      trustTop: c.trustTop,
+      hasVerificador: c.hasVerificador,
+      verificadores: c.verificadores,
+      note: confirmationNote(c),
+      area: c.lead.area,
+      leadId: c.lead.id,
+      itemIds: c.items.map((i) => i.id),
+    };
+  }).sort((a, b) => b.score - a.score);
+
+  const heats = clusters.reduce((a, c) => ({ ...a, [c.heat]: (a[c.heat] || 0) + 1 }), {});
+  log(`  ${clusters.length} casos agrupados.  ${Object.entries(heats).map(([k, v]) => `${k}:${v}`).join('  ')}`);
+
+  /* ── salida ───────────────────────────────────────────────────── */
+  const feed = {
+    schema: 2,
+    generated: new Date().toISOString(),
+    generatedBy: process.env.GITHUB_RUN_ID ? `github-actions#${process.env.GITHUB_RUN_ID}` : 'local',
+    tookMs: Date.now() - t0,
+    counts: { items: items.length, clusters: clusters.length, sourcesOk: status.filter((s) => s.ok).length, sourcesTotal: status.length },
+    heats,
+    items,
+    clusters,
+  };
+
+  if (!existsSync(DATA)) await mkdir(DATA, { recursive: true });
+  await writeFile(resolve(DATA, 'feed.json'), JSON.stringify(feed), 'utf8');
+  await writeFile(resolve(DATA, 'status.json'), JSON.stringify({ generated: feed.generated, tookMs: feed.tookMs, sources: status }, null, 2), 'utf8');
+
+  log(`\n✓ data/feed.json  (${(JSON.stringify(feed).length / 1024).toFixed(0)} KB)  en ${((Date.now() - t0) / 1000).toFixed(1)}s\n`);
+}
+
+/** Deja en la ficha solo lo que la página usa, para no inflar el JSON. */
+function slimBrief(b) {
+  return {
+    central: b.central,
+    centralSeconds: b.centralSeconds,
+    keyPoints: b.keyPoints,
+    pendientes: b.pendientes,
+    quotes: b.quotes.slice(0, 4),
+    dates: b.dates.slice(0, 8),
+    primaryDate: b.primaryDate,
+    signals: b.signals.map((s) => ({ id: s.id, tipo: s.tipo, label: s.label, means: s.means, count: s.count, evidence: s.evidence?.slice(0, 1) || [] })),
+    sensitive: b.sensitive,
+    verdict: b.verdict,
+    signalScore: b.signalScore,
+    hooks: b.hooks,
+    who: b.who,
+    readSeconds: b.readSeconds,
+    hasBody: b.hasBody,
+    entities: {
+      protagonist: b.entities.protagonist,
+      people: b.entities.people.slice(0, 8),
+      canales: b.entities.canales,
+      programas: b.entities.programas,
+      instituciones: b.entities.instituciones,
+      figures: b.entities.figures.slice(0, 6),
+      handles: b.entities.handles.slice(0, 6),
+      tags: b.entities.tags.slice(0, 6),
+    },
+  };
+}
+
+main().catch((e) => { console.error('\n✗ Falló la recolección:', e); process.exit(1); });

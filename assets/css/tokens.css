@@ -1,0 +1,145 @@
+/* ============================================================
+   tokens.css — el sistema visual en un solo lugar.
+   Cambia un valor aquí y cambia en toda la plataforma.
+   ============================================================ */
+
+:root {
+  /* ── Color base ────────────────────────────────────────────
+     Fondo oscuro: se usa de día y de noche, y hace que las
+     fotos de prensa y los colores de estado resalten. */
+  --bg-0:  #0b0d13;   /* fondo de la ventana */
+  --bg-1:  #11141d;   /* superficie principal */
+  --bg-2:  #171b27;   /* tarjetas */
+  --bg-3:  #1e2432;   /* tarjetas elevadas, hover */
+  --bg-4:  #272e3f;   /* bordes activos, campos */
+
+  --line:      #242b3a;
+  --line-soft: #1b2130;
+  --line-hard: #39425a;
+
+  --txt-0: #f3f5fa;   /* titulares */
+  --txt-1: #c9cfdd;   /* cuerpo */
+  --txt-2: #8e97ad;   /* secundario */
+  --txt-3: #626b80;   /* apagado */
+
+  /* ── Acentos ───────────────────────────────────────────────
+     Coral = urgencia (último minuto). Cian = verificado.
+     Son los dos polos de esta herramienta: rapidez y rigor. */
+  --coral:     #ff5a5f;
+  --coral-dim: #c7343a;
+  --coral-glow: rgba(255, 90, 95, .16);
+
+  --cyan:      #2dd4bf;
+  --cyan-dim:  #14a89a;
+  --cyan-glow: rgba(45, 212, 191, .14);
+
+  --violet:    #a78bfa;
+  --violet-dim:#7c5cf0;
+  --amber:     #fbbf24;
+  --amber-dim: #d99a09;
+  --lime:      #a3e635;
+  --rose:      #fb7185;
+  --indigo:    #818cf8;
+  --orange:    #fb923c;
+
+  /* ── Semántica de la Guía ──────────────────────────────────
+     Confianza y riesgo de rumor usan SIEMPRE estos colores,
+     en toda la interfaz, para que el ojo los aprenda una vez. */
+  --conf-alta:  var(--cyan);
+  --conf-media: var(--amber);
+  --conf-baja:  var(--coral);
+
+  --riesgo-bajo:  var(--cyan);
+  --riesgo-medio: var(--amber);
+  --riesgo-alto:  var(--coral);
+
+  /* Temperatura del caso */
+  --heat-ardiendo: #ff3d57;
+  --heat-caliente: #ff8a3d;
+  --heat-tibio:    #e0b341;
+  --heat-frio:     #5b6478;
+
+  /* Veredicto de señales */
+  --ver-ok:   var(--cyan);
+  --ver-mid:  var(--txt-2);
+  --ver-warn: var(--amber);
+  --ver-bad:  var(--coral);
+
+  /* Post-its de /stickynotes */
+  --note-amarillo: #fde68a; --note-rosa: #fbcfe8; --note-azul: #bfdbfe;
+  --note-verde:    #bbf7d0; --note-lila: #ddd6fe; --note-naranja: #fed7aa;
+  --note-rojo:     #fecaca; --note-ink: #1a1d27;
+
+  /* ── Tipografía ────────────────────────────────────────────
+     Una sola familia con muchos pesos: menos peso de descarga
+     y más coherencia. El tamaño sube de a poco (escala 1.2). */
+  --font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+
+  --fs-2xs: .688rem;   /* 11px — metadatos */
+  --fs-xs:  .75rem;    /* 12px — etiquetas */
+  --fs-sm:  .813rem;   /* 13px — apoyo */
+  --fs-md:  .938rem;   /* 15px — cuerpo */
+  --fs-lg:  1.063rem;  /* 17px — destacado */
+  --fs-xl:  1.375rem;  /* 22px — titular de tarjeta */
+  --fs-2xl: 1.75rem;   /* 28px — titular de vista */
+  --fs-3xl: 2.25rem;   /* 36px — número grande */
+
+  --lh-tight: 1.2;
+  --lh-snug:  1.4;
+  --lh-body:  1.6;
+
+  --fw-normal: 400; --fw-medium: 500; --fw-semi: 600; --fw-bold: 700; --fw-black: 800;
+
+  --track-tight: -.022em;   /* titulares grandes */
+  --track-wide:  .06em;     /* etiquetas en mayúscula */
+
+  /* ── Espacio ───────────────────────────────────────────────
+     Escala de 4 px. Todo margen y relleno sale de aquí. */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 20px; --s-6: 24px; --s-7: 32px; --s-8: 40px;
+  --s-9: 56px; --s-10: 72px;
+
+  /* ── Forma ─────────────────────────────────────────────── */
+  --r-sm: 6px; --r-md: 10px; --r-lg: 14px; --r-xl: 20px; --r-full: 999px;
+
+  --sh-1: 0 1px 2px rgba(0,0,0,.3);
+  --sh-2: 0 2px 8px rgba(0,0,0,.35);
+  --sh-3: 0 8px 28px rgba(0,0,0,.45);
+  --sh-4: 0 20px 56px rgba(0,0,0,.55);
+  --sh-glow-coral: 0 0 0 1px var(--coral-dim), 0 4px 20px var(--coral-glow);
+
+  /* ── Movimiento ────────────────────────────────────────── */
+  --t-fast: 120ms cubic-bezier(.4,0,.2,1);
+  --t-base: 200ms cubic-bezier(.4,0,.2,1);
+  --t-slow: 340ms cubic-bezier(.22,1,.36,1);
+
+  /* ── Medidas de la estructura ──────────────────────────── */
+  --rail: 232px;
+  --rail-collapsed: 68px;
+  --topbar: 60px;
+  --maxw: 1680px;
+  --readable: 68ch;
+}
+
+/* Tema claro: para grabar de día con la ventana detrás. */
+[data-tema='claro'] {
+  --bg-0: #f6f7fb; --bg-1: #ffffff; --bg-2: #ffffff; --bg-3: #f1f3f9; --bg-4: #e5e9f2;
+  --line: #e2e6ef; --line-soft: #eef1f7; --line-hard: #c8cfdd;
+  --txt-0: #10131c; --txt-1: #333b4d; --txt-2: #5d667b; --txt-3: #8a93a6;
+  --coral: #e02d3c; --coral-dim: #b31d2b; --coral-glow: rgba(224,45,60,.12);
+  --cyan: #0d9488; --cyan-dim: #0f766e; --cyan-glow: rgba(13,148,136,.12);
+  --violet: #7c3aed; --amber: #b45309; --indigo: #4f46e5; --orange: #c2410c;
+  --heat-ardiendo: #dc2626; --heat-caliente: #ea580c; --heat-tibio: #a16207; --heat-frio: #64748b;
+  --note-ink: #1a1d27;
+  --sh-1: 0 1px 2px rgba(16,19,28,.06);
+  --sh-2: 0 2px 8px rgba(16,19,28,.08);
+  --sh-3: 0 8px 28px rgba(16,19,28,.12);
+  --sh-4: 0 20px 56px rgba(16,19,28,.16);
+}
+
+/* Respeta a quien pidió menos movimiento en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-base: 1ms; --t-slow: 1ms; }
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}

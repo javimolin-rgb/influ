@@ -1,0 +1,214 @@
+/**
+ * entities.js — quién y dónde. Saca personas, canales, programas y lugares
+ * de una nota, para que el panel te diga de inmediato de quién estás hablando.
+ */
+import { clean, fold, sentences } from './text.js';
+
+/** Canales y señales de TV chilena. */
+export const CANALES = [
+  { id: 'tvn', name: 'TVN', rx: /\bTVN\b|Televisi[óo]n Nacional de Chile/i },
+  { id: 'mega', name: 'Mega', rx: /\bMega\b(?!noticias)|\bMegamedia\b/i },
+  { id: 'chv', name: 'Chilevisión', rx: /\bChilevisi[óo]n\b|\bCHV\b/i },
+  { id: 'canal13', name: 'Canal 13', rx: /\bCanal 13\b|\bTrece\b/i },
+  { id: 'la_red', name: 'La Red', rx: /\bLa Red\b/i },
+  { id: 'tv+', name: 'TV+', rx: /\bTV\+|\bTV M[áa]s\b/i },
+  { id: 'cnn_chile', name: 'CNN Chile', rx: /\bCNN Chile\b/i },
+  { id: 'netflix', name: 'Netflix', rx: /\bNetflix\b/i },
+  { id: 'prime', name: 'Prime Video', rx: /\bPrime Video\b|\bAmazon Prime\b/i },
+];
+
+/** Programas y franjas que mueven la conversación en Chile. */
+export const PROGRAMAS = [
+  { id: 'granhermano', name: 'Gran Hermano', rx: /\bGran Hermano\b|\bGH\b(?=\s|$)/i, tipo: 'reality' },
+  { id: 'mastechef', name: 'MasterChef', rx: /\bMaster\s?Chef\b/i, tipo: 'reality' },
+  { id: 'tierrabrava', name: 'Tierra Brava', rx: /\bTierra Brava\b/i, tipo: 'reality' },
+  { id: 'granrival', name: 'El Gran Rival', rx: /\bEl Gran Rival\b/i, tipo: 'reality' },
+  { id: 'mucho_gusto', name: 'Mucho Gusto', rx: /\bMucho Gusto\b/i, tipo: 'matinal' },
+  { id: 'contigo', name: 'Contigo en la Mañana', rx: /\bContigo en la Ma[ñn]ana\b/i, tipo: 'matinal' },
+  { id: 'buenos_dias', name: 'Buenos Días a Todos', rx: /\bBuenos D[íi]as a Todos\b|\bBDAT\b/i, tipo: 'matinal' },
+  { id: 'tuday', name: 'Tu Día', rx: /\bTu D[íi]a\b/i, tipo: 'matinal' },
+  { id: 'primer_plano', name: 'Primer Plano', rx: /\bPrimer Plano\b/i, tipo: 'farandula' },
+  { id: 'zona_famosos', name: 'Zona de Estrellas', rx: /\bZona de Estrellas\b/i, tipo: 'farandula' },
+  { id: 'podemos_hablar', name: 'Podemos Hablar', rx: /\bPodemos Hablar\b|\bPH\b(?=\s|$)/i, tipo: 'estelar' },
+  { id: 'vina', name: 'Festival de Viña', rx: /\bFestival de Vi[ñn]a\b|\bVi[ñn]a del Mar\b(?=.*festival)|\bQuinta Vergara\b/i, tipo: 'festival' },
+  { id: 'copihue', name: 'Copihue de Oro', rx: /\bCopihue de Oro\b/i, tipo: 'premiacion' },
+];
+
+/** Instituciones que aparecen en notas judiciales. */
+export const INSTITUCIONES = [
+  { id: 'cntv', name: 'CNTV', rx: /\bCNTV\b|Consejo Nacional de Televisi[óo]n/i },
+  { id: 'fiscalia', name: 'Fiscalía', rx: /\bFiscal[íi]a\b|\bMinisterio P[úu]blico\b/i },
+  { id: 'corte', name: 'Tribunales', rx: /\bCorte (?:Suprema|de Apelaciones)\b|\b\d+[°º] Juzgado\b|\bTribunal\b/i },
+  { id: 'sernac', name: 'SERNAC', rx: /\bSERNAC\b/i },
+  { id: 'pdi', name: 'PDI', rx: /\bPDI\b|Polic[íi]a de Investigaciones/i },
+  { id: 'carabineros', name: 'Carabineros', rx: /\bCarabineros\b/i },
+];
+
+/* Palabras capitalizadas que NO son nombres de persona. */
+const NO_PERSONA = new Set([
+  'chile','santiago','instagram','tiktok','twitter','facebook','youtube','whatsapp','mega','tvn','canal',
+  'gran','hermano','la','el','los','las','del','de','en','por','para','con','una','uno','este','esta',
+  'según','tras','ahora','hoy','ayer','mañana','tambien','también','pero','aunque','mientras','cuando',
+  'biobiochile','cuarta','pagina','página','filtrador','fotech','copuchando','tecache','caché','fmdos',
+  'horas','noticias','meganoticias','espectaculos','espectáculos','farandula','farándula','television','televisión',
+  'video','videos','foto','fotos','programa','capitulo','capítulo','temporada','reality','matinal',
+  'enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre',
+  'lunes','martes','miercoles','miércoles','jueves','viernes','sabado','sábado','domingo',
+  'exclusiva','urgente','ultima','última','hora','oficial','vivo','nuevo','nueva','gran','mejor',
+  // Chatarra de interfaz que se cuela al leer el HTML de la nota
+  'ver','resumen','leer','seguir','compartir','siguiente','anterior','portada','inicio','menu','menú',
+  'suscribete','suscríbete','newsletter','podcast','radio','señal','contacto','publicidad','cookies',
+  'puedes','tambien','también','relacionadas','relacionado','etiquetas','comentarios',
+  // Nombres de secciones que se pegan al nombre al leer el HTML
+  'entretencion','entretención','comunicaciones','deportes','nacional','internacional','tendencias',
+  'actualidad','sociedad','cultura','economia','economía','politica','política','tecnologia','tecnología',
+  'opinion','opinión','reportajes','cronica','crónica','dopamina','glamorama','pese','mas','más',
+]);
+
+const CONECTORES = new Set(['de', 'del', 'la', 'las', 'los', 'da', 'di', 'van', 'von', 'y']);
+
+/* Palabras que, en español, abren una oración nueva. Si una aparece al final
+   de un supuesto nombre, es que se pegó la frase siguiente:
+   "Pamela Díaz Durante la entrevista…" → el nombre es "Pamela Díaz". */
+const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuando|Sin|Por|Seg[úu]n|En|Ya|As[íi]|Adem[áa]s|Sin embargo|No obstante|Tambi[ée]n|Ahora|Hoy|Ayer|Este|Esta|Cabe|Todo|Lo|El|La)$/;
+
+/* Si la secuencia capitalizada empieza por una de estas, es una institución,
+   un lugar o un cargo, no una persona. */
+const PREFIJO_NO_PERSONA = /^(ministerio|ministra|ministro|servicio|gobierno|consejo|tribunal|juzgado|corte|fiscal[íi]a|contralor[íi]a|comisi[óo]n|direcci[óo]n|secretar[íi]a|subsecretar[íi]a|instituto|universidad|hospital|cl[íi]nica|municipalidad|municipio|intendencia|delegaci[óo]n|superintendencia|norma|ley|plan|programa|proyecto|premio|festival|copa|torneo|liga|club|empresa|sociedad|banco|grupo|canal|radio|diario|revista|portal|agencia|polic[íi]a|carabineros|ej[ée]rcito|armada|congreso|senado|c[áa]mara|partido|movimiento|fundaci[óo]n|corporaci[óo]n|centro|colegio|liceo|escuela|anglo|codelco|metro|aeropuerto|estadio|teatro|museo|parque|plaza|avenida|calle|regi[óo]n|provincia|comuna|ciudad|puerto|san|santa|santo|cerro|r[íi]o|lago|valle|villa|poblaci[óo]n|selecci[óo]n|equipo|roja|federaci[óo]n|asociaci[óo]n|sindicato|comit[ée]|junta|mesa|unidad|brigada)\b/i;
+
+/* Topónimos chilenos frecuentes que vienen en dos palabras. */
+const LUGARES = /^(viña del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata)$/i;
+
+/**
+ * Nombres propios de persona: secuencias de palabras capitalizadas,
+ * admitiendo conectores en minúscula ("Juan Pablo de la Fuente").
+ */
+export function extractPeople(text = '', { min = 2 } = {}) {
+  const src = clean(text);
+  const counts = new Map();
+  const rx = /\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})((?:\s+(?:de|del|la|las|los|da|di|van|von|y)\s+|\s+)[A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})+/g;
+
+  for (const m of src.matchAll(rx)) {
+    // Los apodos entre comillas ("Gallina") dejan restos pegados al apellido.
+    let raw = clean(m[0]).replace(/['\u2018\u2019"\u201c\u201d]/g, '').replace(/\s{2,}/g, ' ').trim();
+    // Poda la palabra que en realidad abría la oración siguiente.
+    for (let i = 0; i < 2 && ABRE_FRASE.test(raw); i++) raw = raw.replace(ABRE_FRASE, '');
+    const parts = raw.split(/\s+/);
+    const capital = parts.filter((p) => !CONECTORES.has(p.toLowerCase()));
+    if (capital.length < min) continue;
+    if (capital.some((p) => NO_PERSONA.has(fold(p)))) continue;
+    if (PREFIJO_NO_PERSONA.test(raw)) continue;
+    if (LUGARES.test(fold(raw))) continue;
+    if (capital.length > 3) continue;                    // nadie se llama con cuatro apellidos aquí
+    // Descarta títulos de programas ya catalogados.
+    if (PROGRAMAS.some((p) => p.rx.test(raw)) || CANALES.some((c) => c.rx.test(raw))) continue;
+    const key = fold(raw);
+    const prev = counts.get(key);
+    counts.set(key, { name: raw, count: (prev?.count || 0) + 1 });
+  }
+
+  const lista = [...counts.values()].sort((a, b) => b.count - a.count || b.name.length - a.name.length);
+
+  // "Rodrigo Gallina" y "Gallina Avilés" son la misma persona vista en trozos:
+  // se conserva la mención más completa y se suman sus apariciones.
+  const fusionado = [];
+  for (const p of lista) {
+    const f = fold(p.name);
+    const dentro = fusionado.find((q) => {
+      const g = fold(q.name);
+      return g.includes(f) || f.includes(g) || compartenApellido(g, f);
+    });
+    if (dentro) { dentro.count += p.count; continue; }
+    fusionado.push({ ...p });
+  }
+  return fusionado.map((p) => ({ ...p, type: 'persona' }));
+}
+
+/** Dos nombres que comparten nombre de pila y apellido son el mismo. */
+function compartenApellido(a, b) {
+  const pa = a.split(/\s+/).filter((w) => !CONECTORES.has(w));
+  const pb = b.split(/\s+/).filter((w) => !CONECTORES.has(w));
+  if (pa.length < 2 || pb.length < 2) return false;
+  const comunes = pa.filter((w) => pb.includes(w) && w.length > 3);
+  return comunes.length >= 2;
+}
+
+/** Busca un catálogo fijo (canales, programas, instituciones) dentro del texto. */
+function matchCatalog(text, catalog, type) {
+  const out = [];
+  for (const entry of catalog) {
+    const m = text.match(entry.rx);
+    if (m) out.push({ name: entry.name, id: entry.id, type, tipo: entry.tipo, count: (text.match(new RegExp(entry.rx.source, 'gi')) || []).length });
+  }
+  return out.sort((a, b) => b.count - a.count);
+}
+
+/** Arrobas y hashtags citados en la nota. */
+export function extractHandles(text = '') {
+  const handles = [...new Set((text.match(/@[A-Za-z0-9._]{3,30}/g) || []).map((h) => h.trim()))];
+  const tags = [...new Set((text.match(/#[A-Za-z0-9áéíóúñÁÉÍÓÚÑ_]{2,30}/g) || []).map((h) => h.trim()))];
+  return { handles, tags };
+}
+
+/** Cifras con unidad: montos, porcentajes, puntos de rating, UTM. */
+export function extractFigures(text = '') {
+  const src = clean(text);
+  const out = [];
+  const push = (raw, kind) => { if (!out.some((o) => o.raw === raw)) out.push({ raw: clean(raw), kind }); };
+  for (const m of src.matchAll(/\$\s?[\d.,]+\s?(?:millones?|mil(?:lones)?)?/gi)) push(m[0], 'monto');
+  for (const m of src.matchAll(/\b[\d.,]+\s?(?:UTM|UF|UTA)\b/gi)) push(m[0], 'monto');
+  for (const m of src.matchAll(/\b[\d.,]+\s?(?:%|por ciento)\b/gi)) push(m[0], 'porcentaje');
+  for (const m of src.matchAll(/\b[\d.,]+\s+puntos?(?:\s+de\s+rating)?\b/gi)) push(m[0], 'rating');
+  for (const m of src.matchAll(/\b[\d.,]+\s?(?:mil|millones?)\s+(?:de\s+)?(?:seguidores|views|visualizaciones|reproducciones|personas)\b/gi)) push(m[0], 'audiencia');
+  return out;
+}
+
+/** Perfil completo de entidades de una nota. */
+export function extractEntities(item = {}) {
+  const title = clean(item.title || '');
+  const text = clean([item.title, item.summary, item.body].filter(Boolean).join('\n'));
+
+  const people = extractPeople(text);
+  // El protagonista: la persona nombrada en el titular, si la hay; si no, la más repetida.
+  const ft = fold(title);
+  const inTitle = people
+    .filter((p) => ft.includes(fold(p.name)))
+    .sort((a, b) => ft.indexOf(fold(a.name)) - ft.indexOf(fold(b.name)));
+  const protagonist = inTitle[0] || people[0] || null;
+
+  return {
+    protagonist,
+    people: people.slice(0, 12),
+    canales: matchCatalog(text, CANALES, 'canal'),
+    programas: matchCatalog(text, PROGRAMAS, 'programa'),
+    instituciones: matchCatalog(text, INSTITUCIONES, 'institucion'),
+    figures: extractFigures(text),
+    ...extractHandles(text),
+  };
+}
+
+/** Frases textuales entrecomilladas, que sirven para citar en cámara. */
+export function extractQuotes(text = '', max = 6) {
+  const src = clean(text);
+  const out = [];
+  for (const m of src.matchAll(/[«"\u201c]([^»"\u201d]{20,320})[»"\u201d]/g)) {
+    const q = clean(m[1]);
+    // Con comillas rectas no se distingue apertura de cierre: si el número de
+    // comillas de la nota es impar, un tramo de narración puede colarse como
+    // cita. Se descarta lo que empieza como continuación de la frase anterior.
+    if (/^[,.;:)\]]/.test(q)) continue;
+    if (/^(?:relat|dij|expres|afirm|se[ñn]al|agreg|sostuv|conclu|indic|coment|a[ñn]adi)/i.test(q)) continue;
+    if (!/[a-záéíóúñ]/i.test(q)) continue;
+    if (/[:;,]$/.test(q)) continue;                      // fragmento, no frase cerrada
+    if (q.split(/\s+/).length < 4) continue;             // demasiado corto para ser una cita
+    if (!out.some((o) => o.text === q)) out.push({ text: q, length: q.length });
+    if (out.length >= max) break;
+  }
+  // A quién se le atribuye: nombre propio en la misma oración.
+  for (const q of out) {
+    const s = sentences(src).find((x) => x.includes(q.text.slice(0, 40)));
+    const who = s ? extractPeople(s.replace(q.text, ' '))[0] : null;
+    q.speaker = who ? who.name : null;
+  }
+  return out;
+}
