@@ -19,6 +19,7 @@ const DEFAULTS = {
   favoritos: [],       // itemIds
   vistos: [],          // itemIds ya revisados
   codigosAbiertos: ['stickynotes', 'guion'],
+  ultimoCaso: null,    // el último caso abierto en el estudio, para volver a él
   autoRefrescar: true,
 };
 
@@ -128,10 +129,44 @@ export function eventosDe(fechaISO) {
 
 /* ── guiones y favoritos ───────────────────────────────────── */
 
-export function guardarGuion(itemId, texto) {
-  set({ guiones: { ...state.guiones, [itemId]: { texto, actualizado: new Date().toISOString() } } });
+/**
+ * Un guion es una lista de bloques: cada uno con lo que se dice, lo que
+ * aparece en pantalla y su propio tiempo. Antes era un texto plano; los
+ * guiones ya escritos se siguen leyendo y se convierten en un bloque.
+ */
+export function guardarGuion(itemId, bloques) {
+  const lista = Array.isArray(bloques) ? bloques : [{ label: 'Guion', texto: String(bloques || ''), pantalla: '' }];
+  set({
+    guiones: {
+      ...state.guiones,
+      [itemId]: { v: 2, bloques: lista, actualizado: new Date().toISOString() },
+    },
+  });
 }
-export function leerGuion(itemId) { return state.guiones[itemId]?.texto || ''; }
+
+/** Devuelve siempre una lista de bloques, venga de donde venga. */
+export function leerGuion(itemId) {
+  const g = state.guiones[itemId];
+  if (!g) return null;
+  if (Array.isArray(g.bloques)) return g.bloques;
+  // Formato viejo: un solo textarea guardado como cadena.
+  if (typeof g.texto === 'string' && g.texto.trim()) {
+    return [{ label: 'Guion', texto: g.texto, pantalla: '' }];
+  }
+  return null;
+}
+
+/** El guion en texto corrido, para copiar, descargar o leer en el teleprónter. */
+export function guionPlano(bloques = [], { conPantalla = false } = {}) {
+  return bloques
+    .filter((b) => (b.texto || '').trim())
+    .map((b) => {
+      const cab = b.label ? `[${b.label}]\n` : '';
+      const pan = conPantalla && (b.pantalla || '').trim() ? `\n(en pantalla: ${b.pantalla.trim()})` : '';
+      return `${cab}${b.texto.trim()}${pan}`;
+    })
+    .join('\n\n');
+}
 
 export function toggleFavorito(itemId) {
   const yes = state.favoritos.includes(itemId);

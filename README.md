@@ -196,6 +196,51 @@ de López, Gutiérrez precisó…" casa a X con López, no con Gutiérrez.
 
 ---
 
+## El estudio: escribir y grabar
+
+El guion **no es un bloque de texto, es una secuencia con tiempos**. En un
+vertical el gancho tiene tres segundos y el cierre seis; saber cuál se pasó es
+la diferencia entre un video que retiene y uno que no.
+
+Cada bloque lleva tres cosas:
+
+- **Qué digo** — el texto hablado.
+- **Qué se ve** — el texto sobreimpreso. Grabando maquillándose esto es la
+  mitad del mensaje, porque la mayoría mira sin sonido.
+- **Su tiempo** — segundos hablados contra el objetivo del tramo, en rojo si
+  se pasó. Arriba, una barra reparte el video por bloque: se ve de un vistazo
+  en qué se te está yendo el tiempo.
+
+| Bloque | Objetivo |
+|---|---|
+| Gancho | 3 s |
+| Qué pasó | 8 s |
+| Dato 1 y Dato 2 | 9 s cada uno |
+| La frase | 6 s |
+| Cierre | 6 s |
+
+Los bloques se renombran, se reordenan y se borran. Los botones de **Pegar al
+guion** mandan cada cosa a su bloque: un gancho va arriba, una cita va a "La
+frase", un punto clave va a los datos.
+
+**Contar la historia completa** aparece cuando el caso es parte de una
+historia con varios momentos, y arma un guion que los recorre en orden: para
+los videos de "te explico cómo llegamos acá".
+
+### El teleprónter
+
+Va en **palabras por minuto**, no en píxeles por segundo, así que la velocidad
+significa algo: 162 ppm es el ritmo normal de un vertical, y abajo dice cuánto
+dura el guion a ese ritmo. Tiene tamaño de letra, **espejo** (para leer
+reflejado en un vidrio frente al lente) y muestra el nombre de cada bloque y
+su texto en pantalla mientras lees. Espacio pausa, las flechas cambian el
+ritmo, Esc cierra.
+
+El guion se guarda solo en el navegador mientras escribes, y el estudio
+recuerda el último caso: si recargas, sigues donde ibas.
+
+---
+
 ## Cómo publicarlo en GitHub Pages
 
 1. **Settings → Pages**
@@ -306,6 +351,8 @@ Para apagar un medio sin borrarlo: `"enabled": false`.
   un fallo: las secuencias toman días, y la vista se llena a medida que el bot
   acumula. Mientras tanto, lo de abajo ("Un hecho, varios medios") es lo que
   está pegando ahora.
+- El guion y el calendario viven solo en **este** navegador. No hay cuenta ni
+  sincronización: si cambias de computador, no viajan.
 - El catálogo de hechos tiene quince entradas y está escrito para farándula y
   noticias chilenas. Un hecho que no esté en la lista queda sin clasificar, y
   esa nota se arrima al momento más parecido en vez de abrir uno propio.
@@ -342,7 +389,8 @@ assets/css/app.css          todos los componentes
 assets/js/app.js            arranque, ruteo por hash, atajos
 assets/js/core/             dom, iconos, store (localStorage)
 assets/js/analysis/         texto, señales, fechas, entidades, resumen,
-                            puntaje, agrupación, relaciones, historias, grafo
+                            puntaje, agrupación, relaciones, hechos,
+                            historias, grafo
 assets/js/ingest/           parsers, normalización, fetch con proxies, vivo
 assets/js/codes/            los 15 códigos y su renderizado
 assets/js/views/            radar, historias, mapa, línea, caso, estudio,
