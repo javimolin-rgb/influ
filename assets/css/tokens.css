@@ -65,6 +65,23 @@
   --ver-warn: var(--amber);
   --ver-bad:  var(--coral);
 
+  /* ── Vínculos del mapa de contactos ────────────────────────
+     Un color por tipo de relación. Se repiten en la leyenda, en
+     las líneas del mapa y en las etiquetas de la ficha, para que
+     el color signifique siempre lo mismo. */
+  --v-coral:   var(--coral);        /* conflicto      */
+  --v-ambar:   var(--amber);        /* causa legal    */
+  --v-verde:   #4ade80;             /* disculpa/apoyo */
+  --v-rosa:    var(--rose);         /* sentimental    */
+  --v-violeta: var(--violet);       /* familia        */
+  --v-cian:    var(--cyan);         /* trabajo        */
+  --v-gris:    #64748b;             /* solo aparecen juntos */
+
+  /* Estado de una historia */
+  --est-viva:      var(--coral);
+  --est-enfriando: var(--amber);
+  --est-cerrada:   #5b6478;
+
   /* Post-its de /stickynotes */
   --note-amarillo: #fde68a; --note-rosa: #fbcfe8; --note-azul: #bfdbfe;
   --note-verde:    #bbf7d0; --note-lila: #ddd6fe; --note-naranja: #fed7aa;
@@ -132,6 +149,11 @@
   --violet: #7c3aed; --amber: #b45309; --indigo: #4f46e5; --orange: #c2410c;
   --heat-ardiendo: #dc2626; --heat-caliente: #ea580c; --heat-tibio: #a16207; --heat-frio: #64748b;
   --note-ink: #1a1d27;
+  /* Los vínculos se reatan en claro: los tonos oscuros necesitan más
+     saturación para leerse sobre blanco. */
+  --v-coral: #dc2626; --v-ambar: #b45309; --v-verde: #15803d;
+  --v-rosa: #db2777;  --v-violeta: #7c3aed; --v-cian: #0d9488; --v-gris: #64748b;
+  --est-viva: #dc2626; --est-enfriando: #b45309; --est-cerrada: #64748b;
   --sh-1: 0 1px 2px rgba(16,19,28,.06);
   --sh-2: 0 2px 8px rgba(16,19,28,.08);
   --sh-3: 0 8px 28px rgba(16,19,28,.12);

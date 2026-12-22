@@ -72,6 +72,11 @@ const PATHS = {
   link:     'M10 13a4 4 0 0 0 6 .5l2-2a4 4 0 0 0-6-6l-1 1M14 11a4 4 0 0 0-6-.5l-2 2a4 4 0 0 0 6 6l1-1',
   play:     'M7 4l12 8-12 8z',
   eye:      'M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+  red:      'M6 7a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM18 22a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM19 11a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM7 19a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM7.8 6.2l9.4 2.6M7 14V7M8.6 17.4l8-2M8.4 16.2l8.8-7',
+  linea:    'M3 12h18M6 12V7M6 12v5M12 12V5M12 12v7M18 12V8M18 12v4',
+  historia: 'M5 4h9l5 5v11H5zM14 4v5h5M8 13h7M8 17h5',
+  zoomin:   'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3M11 8v6M8 11h6',
+  zoomout:  'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3M8 11h6',
 };
 
 export function icon(name, cls = 'ico') {
@@ -83,6 +88,25 @@ export function icon(name, cls = 'ico') {
   p.setAttribute('d', PATHS[name] || PATHS.radar);
   svg.appendChild(p);
   return svg;
+}
+
+const NS = 'http://www.w3.org/2000/svg';
+
+/** Igual que h(), pero para SVG: los nodos SVG necesitan su namespace. */
+export function s(tag, props = {}, ...children) {
+  const el = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === 'dataset') Object.assign(el.dataset, v);
+    else el.setAttribute(k, String(v));
+  }
+  for (const c of children.flat(Infinity)) {
+    if (c == null || c === false || c === '') continue;
+    el.appendChild(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
 }
 
 /** Aviso breve en pantalla. */

@@ -9,10 +9,16 @@ import { renderCaso } from './views/caso.js';
 import { renderCalendario } from './views/calendario.js';
 import { renderEstudio } from './views/estudio.js';
 import { renderFuentes } from './views/fuentes.js';
+import { renderHistorias } from './views/historias.js';
+import { renderMapa } from './views/mapa.js';
+import { renderLinea } from './views/linea.js';
 
 const BASE = new URL('.', location.href);
 const VISTAS = {
   radar:      { label: 'Radar',      icon: 'radar',    titulo: 'Radar',      sub: 'último minuto' },
+  historias:  { label: 'Historias',  icon: 'historia', titulo: 'Historias',  sub: 'casos encadenados' },
+  mapa:       { label: 'Mapa',       icon: 'red',      titulo: 'Mapa',       sub: 'red de contactos' },
+  linea:      { label: 'Línea',      icon: 'linea',    titulo: 'Línea de tiempo', sub: 'todo en orden' },
   caso:       { label: 'Caso',       icon: 'case',     titulo: 'Caso',       sub: 'ficha para grabar' },
   estudio:    { label: 'Estudio',    icon: 'studio',   titulo: 'Estudio',    sub: 'guion y teleprónter' },
   calendario: { label: 'Calendario', icon: 'calendar', titulo: 'Calendario', sub: 'plan de contenido' },
@@ -33,16 +39,44 @@ async function cargarJson(nombre, obligatorio = true) {
 async function cargarTodo() {
   set({ cargando: true, ultimoError: null }, { persist: false });
   try {
-    const [registry, feed, status] = await Promise.all([
+    const [registry, feed, status, red] = await Promise.all([
       cargarJson('sources.json'),
       cargarJson('feed.json', false),
       cargarJson('status.json', false),
+      cargarJson('red.json', false),
     ]);
-    set({ registry, feed, status, cargando: false }, { persist: false });
+    set({ registry, feed, status, red, cargando: false }, { persist: false });
     if (!feed) toast('Todavía no hay datos recolectados. Pulsa “Actualizar ahora” o espera a que corra la Acción.', 'bad');
   } catch (e) {
     set({ cargando: false, ultimoError: e.message }, { persist: false });
     toast(e.message, 'bad');
+  }
+}
+
+/**
+ * Rehace historias y mapa de contactos en el navegador, con la misma lógica
+ * que usa la Acción. Si algo falla, se conserva lo anterior antes que dejar
+ * las vistas en blanco.
+ */
+async function rearmarRed(feed) {
+  try {
+    const [{ buildHistorias }, { buildGraph }] = await Promise.all([
+      import('./analysis/sagas.js'),
+      import('./analysis/graph.js'),
+    ]);
+    const historias = buildHistorias(feed.clusters, feed.items);
+    const graph = buildGraph(feed.items, feed.clusters, { minGrado: 1 });
+    feed.enHistoria = {};
+    for (const x of historias) {
+      for (const c of x.capitulos) {
+        feed.enHistoria[c.clusterId] = { id: x.id, titulo: x.titulo, n: c.n, total: x.capitulos.length, estado: x.estado };
+      }
+    }
+    feed.historias = historias.length;
+    return { schema: 1, generated: feed.generated, counts: { historias: historias.length, nodos: graph.nodes.length, vinculos: graph.edges.length }, historias, graph };
+  } catch (e) {
+    console.error('[red]', e);
+    return state.red;
   }
 }
 
@@ -59,7 +93,13 @@ async function actualizarEnVivo() {
       pintarPulso('loading', `${hechos}/${total} · ${medio}`);
     });
     const fallidos = (feed.estado || []).filter((s) => !s.ok);
-    set({ feed, cargando: false }, { persist: false });
+
+    // Las historias y el mapa se rehacen aquí mismo con los datos recién
+    // traídos: si no, quedarían mostrando la foto de la última Acción.
+    pintarPulso('loading', 'encadenando historias…');
+    const red = await rearmarRed(feed);
+
+    set({ feed, red, cargando: false }, { persist: false });
     toast(fallidos.length
       ? `${feed.counts.clusters} casos. ${fallidos.length} medio(s) no respondieron: ${fallidos.map((f) => f.name).join(', ')}.`
       : `${feed.counts.clusters} casos de ${feed.counts.sourcesOk} medios.`, fallidos.length ? '' : 'ok');
@@ -143,10 +183,16 @@ function irA(vista, { casoId } = {}) {
 }
 
 function leerHash() {
-  const m = location.hash.match(/^#\/([a-z]+)(?:\/([\w-]+))?/i);
+  const m = location.hash.match(/^#\/([a-z]+)(?:\/([\w.-]+))?/i);
   if (!m) return;
   const vista = VISTAS[m[1]] ? m[1] : 'radar';
-  set({ vista, ...(m[2] ? { casoActivo: m[2] } : {}) }, { silent: true });
+  const patch = { vista };
+  if (m[2]) {
+    // La línea de tiempo recibe el id de una historia; el resto, el de un caso.
+    if (vista === 'linea') patch.historiaActiva = m[2];
+    else patch.casoActivo = m[2];
+  } else if (vista === 'linea') patch.historiaActiva = null;
+  set(patch, { silent: true });
 }
 
 /* ── pintado ──────────────────────────────────────────────── */
@@ -168,6 +214,8 @@ function pintar() {
 
   const cCasos = document.getElementById('count-radar');
   if (cCasos && state.feed) cCasos.textContent = String(state.feed.counts.clusters);
+  const cHist = document.getElementById('count-historias');
+  if (cHist && state.red) cHist.textContent = String(state.red.historias?.length || 0);
   const cCal = document.getElementById('count-calendario');
   if (cCal) cCal.textContent = state.calendario.length ? String(state.calendario.length) : '';
 
@@ -184,6 +232,9 @@ function pintar() {
     if (v === 'estudio')    renderEstudio(raiz.estudio, opts);
     if (v === 'calendario') renderCalendario(raiz.calendario, opts);
     if (v === 'fuentes')    renderFuentes(raiz.fuentes);
+    if (v === 'historias')  renderHistorias(raiz.historias);
+    if (v === 'mapa')       renderMapa(raiz.mapa);
+    if (v === 'linea')      renderLinea(raiz.linea, state.historiaActiva || null);
   } catch (e) {
     console.error('[pintar]', e);
     mount(raiz[v], h('div', { class: 'empty' }, icon('alert'),
@@ -235,7 +286,7 @@ function iniciar() {
     if (e.target.matches('input, textarea, select')) return;
     if (e.key === 'r') { e.preventDefault(); actualizarEnVivo(); }
     if (e.key === '/') { e.preventDefault(); irA('radar'); setTimeout(() => $('input[type=search]')?.focus(), 60); }
-    const n = { 1: 'radar', 2: 'caso', 3: 'estudio', 4: 'calendario', 5: 'fuentes' }[e.key];
+    const n = { 1: 'radar', 2: 'historias', 3: 'mapa', 4: 'linea', 5: 'caso', 6: 'estudio', 7: 'calendario', 8: 'fuentes' }[e.key];
     if (n) irA(n);
   });
 

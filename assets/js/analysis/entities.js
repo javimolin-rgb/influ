@@ -29,10 +29,31 @@ export const PROGRAMAS = [
   { id: 'tuday', name: 'Tu Día', rx: /\bTu D[íi]a\b/i, tipo: 'matinal' },
   { id: 'primer_plano', name: 'Primer Plano', rx: /\bPrimer Plano\b/i, tipo: 'farandula' },
   { id: 'zona_famosos', name: 'Zona de Estrellas', rx: /\bZona de Estrellas\b/i, tipo: 'farandula' },
-  { id: 'podemos_hablar', name: 'Podemos Hablar', rx: /\bPodemos Hablar\b|\bPH\b(?=\s|$)/i, tipo: 'estelar' },
+  // Sin la sigla "PH": choca con el pH del agua en notas ambientales.
+  { id: 'podemos_hablar', name: 'Podemos Hablar', rx: /\bPodemos Hablar\b/i, tipo: 'estelar' },
   { id: 'vina', name: 'Festival de Viña', rx: /\bFestival de Vi[ñn]a\b|\bVi[ñn]a del Mar\b(?=.*festival)|\bQuinta Vergara\b/i, tipo: 'festival' },
   { id: 'copihue', name: 'Copihue de Oro', rx: /\bCopihue de Oro\b/i, tipo: 'premiacion' },
+  // Streaming de farándula: hoy es donde se arman y se rompen las peleas.
+  { id: 'once_stream', name: 'Once Stream', rx: /\bOnce\s?Stream\b/i, tipo: 'streaming' },
+  { id: 'pero_respeto', name: 'Pero Con Respeto', rx: /\bPero Con Respeto\b/i, tipo: 'streaming' },
+  { id: 'not_news', name: 'Not News', rx: /\bNot\s?News\b/i, tipo: 'streaming' },
+  { id: 'only_fama', name: 'Only Fama', rx: /\bOnly Fama\b/i, tipo: 'streaming' },
+  { id: 'sin_editar', name: 'Sin Editar', rx: /\bSin Editar\b/i, tipo: 'streaming' },
+  { id: 'la_junta', name: 'La Junta', rx: /\bLa Junta\b/i, tipo: 'streaming' },
+  { id: 'me_late', name: 'Me Late', rx: /\bMe Late\b/i, tipo: 'farandula' },
+  { id: 'hay_que_decirlo', name: 'Hay Que Decirlo', rx: /\bHay Que Decirlo\b/i, tipo: 'farandula' },
+  { id: 'divina_comida', name: 'La Divina Comida', rx: /\bLa Divina Comida\b/i, tipo: 'estelar' },
+  { id: 'fiebre_baile', name: 'Fiebre de Baile', rx: /\bFiebre de Baile\b/i, tipo: 'reality' },
+  { id: 'aqui_se_baila', name: 'Aquí se Baila', rx: /\bAqu[íi] se Baila\b/i, tipo: 'reality' },
+  { id: 'gran_estreno', name: 'El Discípulo del Chef', rx: /\bEl Disc[íi]pulo del Chef\b/i, tipo: 'reality' },
+  { id: 'manana_te_cuento', name: 'Mañana Te Cuento', rx: /\bMa[ñn]ana Te Cuento\b/i, tipo: 'streaming' },
+  { id: 'palabra_de_bio', name: 'Palabra de Bío', rx: /\bPalabra de B[íi]o\b/i, tipo: 'streaming' },
+  { id: 'vertigo', name: 'Vértigo Extremo', rx: /\bV[ée]rtigo Extremo\b/i, tipo: 'estelar' },
+  { id: 'glamorama', name: 'Glamorama', rx: /\bGlamorama\b/i, tipo: 'farandula' },
 ];
+
+/** Marcas de medios: aparecen en toda nota y no son personas ni protagonistas. */
+export const MEDIOS = /^(bio\s?bio\s?chile|bio\s?bio|biobio|palabra de bio|la cuarta|p[áa]gina 7|pagina siete|meganoticias|mega|fm\s?dos|el filtrador|te cach[ée]|fotech|copuchando|maldita far[áa]ndula|fast check|mala espina|24 horas|t13|chv noticias|cnn chile|la tercera|emol|publimetro|the clinic|el mostrador|ada|adn radio|cooperativa|radio bio\s?bio)$/i;
 
 /** Instituciones que aparecen en notas judiciales. */
 export const INSTITUCIONES = [
@@ -42,6 +63,10 @@ export const INSTITUCIONES = [
   { id: 'sernac', name: 'SERNAC', rx: /\bSERNAC\b/i },
   { id: 'pdi', name: 'PDI', rx: /\bPDI\b|Polic[íi]a de Investigaciones/i },
   { id: 'carabineros', name: 'Carabineros', rx: /\bCarabineros\b/i },
+  { id: 'seremi', name: 'Seremi de Salud', rx: /\bSeremi(?:a|[íi]a)? de Salud\b/i },
+  { id: 'contraloria', name: 'Contraloría', rx: /\bContralor[íi]a\b/i },
+  { id: 'sma', name: 'Superintendencia del Medio Ambiente', rx: /\bSuperintendencia del Medio Ambiente\b|\bSMA\b/ },
+  { id: 'inapi', name: 'Suseso', rx: /\bSuseso\b/i },
 ];
 
 /* Palabras capitalizadas que NO son nombres de persona. */
@@ -63,21 +88,28 @@ const NO_PERSONA = new Set([
   'entretencion','entretención','comunicaciones','deportes','nacional','internacional','tendencias',
   'actualidad','sociedad','cultura','economia','economía','politica','política','tecnologia','tecnología',
   'opinion','opinión','reportajes','cronica','crónica','dopamina','glamorama','pese','mas','más',
+  // Cosas en mayúscula que no son personas
+  'alfombra','roja','ambiente','navidad','pascua','mundial','copa','america','américa','libertadores',
+  'patrias','fiestas','semana','santa','nuevo','viejo','oro','plata','bronce','primera','segunda',
+  'cumbre','feria','expo','congreso','encuentro','ceremonia','gala','estreno','adelanto','avance',
 ]);
 
-const CONECTORES = new Set(['de', 'del', 'la', 'las', 'los', 'da', 'di', 'van', 'von', 'y']);
+/* Frases hechas en mayúscula que el buscador de nombres confunde con personas. */
+const FALSOS_NOMBRES = /^(alfombra roja|medio ambiente|a[ñn]o nuevo|semana santa|fiestas patrias|copa am[ée]rica|copa libertadores|gran premio|primera dama|casa blanca|casa rosada|corte suprema|tercera edad|salud mental|redes sociales|inteligencia artificial|caja negra|punto final|tiempo real|[úu]ltima hora|buenos aires|nueva york|los [áa]ngeles|estados unidos|reino unido|am[ée]rica latina|sudam[ée]rica|latinoam[ée]rica|medio oriente|mar caribe|gran santiago|regi[óo]n metropolitana)$/i;
+
+const CONECTORES = new Set(['de', 'del', 'la', 'las', 'los', 'da', 'di', 'van', 'von']);
 
 /* Palabras que, en español, abren una oración nueva. Si una aparece al final
    de un supuesto nombre, es que se pegó la frase siguiente:
    "Pamela Díaz Durante la entrevista…" → el nombre es "Pamela Díaz". */
-const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuando|Sin|Por|Seg[úu]n|En|Ya|As[íi]|Adem[áa]s|Sin embargo|No obstante|Tambi[ée]n|Ahora|Hoy|Ayer|Este|Esta|Cabe|Todo|Lo|El|La)$/;
+const ABRE_FRASE = /\s+(Durante|Despu[ée]s|Luego|Mientras|Pese|Tras|Aunque|Cuando|Sin|Por|Seg[úu]n|En|Ya|As[íi]|Adem[áa]s|Sin embargo|No obstante|Tambi[ée]n|Ahora|Hoy|Ayer|Este|Esta|Cabe|Todo|Lo|El|La|Desde|Hasta|Entre|Sobre|Bajo|Ante|Para|Con|Hace|Fue|Era|Son|Est[áa]|Esto|Eso|Un|Una|Unos|Unas|Al|Del|Que|Qui[ée]n|Cu[áa]ndo|D[óo]nde|Antes|Incluso|Finalmente|Actualmente|Recientemente|Posteriormente|Inmediatamente|Primero|Segundo|Ambos|Ambas|Varios|Varias|Muchos|Muchas|Otro|Otra|Otros|Otras|Cada|Toda|Todos|Todas|Nadie|Nada|Algunos|Algunas)$/;
 
 /* Si la secuencia capitalizada empieza por una de estas, es una institución,
    un lugar o un cargo, no una persona. */
-const PREFIJO_NO_PERSONA = /^(ministerio|ministra|ministro|servicio|gobierno|consejo|tribunal|juzgado|corte|fiscal[íi]a|contralor[íi]a|comisi[óo]n|direcci[óo]n|secretar[íi]a|subsecretar[íi]a|instituto|universidad|hospital|cl[íi]nica|municipalidad|municipio|intendencia|delegaci[óo]n|superintendencia|norma|ley|plan|programa|proyecto|premio|festival|copa|torneo|liga|club|empresa|sociedad|banco|grupo|canal|radio|diario|revista|portal|agencia|polic[íi]a|carabineros|ej[ée]rcito|armada|congreso|senado|c[áa]mara|partido|movimiento|fundaci[óo]n|corporaci[óo]n|centro|colegio|liceo|escuela|anglo|codelco|metro|aeropuerto|estadio|teatro|museo|parque|plaza|avenida|calle|regi[óo]n|provincia|comuna|ciudad|puerto|san|santa|santo|cerro|r[íi]o|lago|valle|villa|poblaci[óo]n|selecci[óo]n|equipo|roja|federaci[óo]n|asociaci[óo]n|sindicato|comit[ée]|junta|mesa|unidad|brigada)\b/i;
+const PREFIJO_NO_PERSONA = /^(?:(?:el|la|los|las|del|de la)\s+)?(presidente|presidenta|vicepresident\w+|director\w*|gerente|alcalde|alcaldesa|diputad[oa]|senador\w*|concejal\w*|gobernador\w*|delegad[oa]|juez|jueza|abogad[oa]|doctor\w*|profesor\w*|periodista|animador\w*|conductor\w*|panelista|cantante|actriz|actor|modelo|hij[oa]|madre|padre|herman[oa]|espos[oa]|viud[oa]|pareja|amig[oa]|vecin[oa]|testigo|v[íi]ctima|informe|tema|asamblea|previsi[óo]n|obras|cuenta|balance|acta|oficio|resoluci[óo]n|decreto|sumario|querella|denuncia|citaci[óo]n|audiencia|formalizaci[óo]n|licitaci[óo]n|contrato|convenio|futures|liga|serie|torneo|final|semifinal|partido|jornada|fecha|ronda|grupo|contaminaci[óo]n|emergencia|alerta|crisis|operativo|incendio|accidente|terremoto|sismo|aluvi[óo]n|derrame|brote|desalojo|allanamiento|portonazo|encerrona|balacera|bronces|seremi|seremía|serem[íi]a|ministerio|ministra|ministro|servicio|gobierno|consejo|tribunal|juzgado|corte|fiscal[íi]a|contralor[íi]a|comisi[óo]n|direcci[óo]n|secretar[íi]a|subsecretar[íi]a|instituto|universidad|hospital|cl[íi]nica|municipalidad|municipio|intendencia|delegaci[óo]n|superintendencia|norma|ley|plan|programa|proyecto|premio|festival|copa|torneo|liga|club|empresa|sociedad|banco|grupo|canal|radio|diario|revista|portal|agencia|polic[íi]a|carabineros|ej[ée]rcito|armada|congreso|senado|c[áa]mara|partido|movimiento|fundaci[óo]n|corporaci[óo]n|centro|colegio|liceo|escuela|anglo|codelco|metro|aeropuerto|estadio|teatro|museo|parque|plaza|avenida|calle|regi[óo]n|provincia|comuna|ciudad|puerto|san|santa|santo|cerro|r[íi]o|lago|valle|villa|poblaci[óo]n|selecci[óo]n|equipo|roja|federaci[óo]n|asociaci[óo]n|sindicato|comit[ée]|junta|mesa|unidad|brigada)\b/i;
 
 /* Topónimos chilenos frecuentes que vienen en dos palabras. */
-const LUGARES = /^(viña del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata)$/i;
+const LUGARES = /^(viña del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata|p[ée]rez caldera|farellones|el colorado|la parva|valle nevado|portillo|cajon del maipo|caj[óo]n del maipo)$/i;
 
 /**
  * Nombres propios de persona: secuencias de palabras capitalizadas,
@@ -86,19 +118,25 @@ const LUGARES = /^(viña del mar|puente alto|las condes|lo barnechea|la florida|
 export function extractPeople(text = '', { min = 2 } = {}) {
   const src = clean(text);
   const counts = new Map();
-  const rx = /\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})((?:\s+(?:de|del|la|las|los|da|di|van|von|y)\s+|\s+)[A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})+/g;
+  // Sin "y" entre partes: "Marcelo y Camila" son dos personas, no una.
+  const rx = /\b([A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})((?:\s+(?:de|del|la|las|los|da|di|van|von)\s+|\s+)[A-ZÁÉÍÓÚÑ][a-záéíóúñ'’]{1,})+/g;
 
   for (const m of src.matchAll(rx)) {
     // Los apodos entre comillas ("Gallina") dejan restos pegados al apellido.
     let raw = clean(m[0]).replace(/['\u2018\u2019"\u201c\u201d]/g, '').replace(/\s{2,}/g, ' ').trim();
-    // Poda la palabra que en realidad abría la oración siguiente.
-    for (let i = 0; i < 2 && ABRE_FRASE.test(raw); i++) raw = raw.replace(ABRE_FRASE, '');
+    // "Pamela Díaz Desde Medio Ambiente" es un nombre con la frase siguiente
+    // pegada: se corta en la primera palabra que abre oración y se conserva
+    // lo que va antes, en vez de perder el nombre completo.
+    raw = cortarEnAperturaDeFrase(raw);
+    if (!raw) continue;
     const parts = raw.split(/\s+/);
     const capital = parts.filter((p) => !CONECTORES.has(p.toLowerCase()));
     if (capital.length < min) continue;
     if (capital.some((p) => NO_PERSONA.has(fold(p)))) continue;
     if (PREFIJO_NO_PERSONA.test(raw)) continue;
-    if (LUGARES.test(fold(raw))) continue;
+    if (LUGARES.test(fold(raw)) || LUGARES.test(fold(raw).split(/\s+de\s+/)[0])) continue;
+    if (MEDIOS.test(fold(raw))) continue;          // el nombre del medio no es protagonista
+    if (FALSOS_NOMBRES.test(fold(raw))) continue;
     if (capital.length > 3) continue;                    // nadie se llama con cuatro apellidos aquí
     // Descarta títulos de programas ya catalogados.
     if (PROGRAMAS.some((p) => p.rx.test(raw)) || CANALES.some((c) => c.rx.test(raw))) continue;
@@ -116,12 +154,54 @@ export function extractPeople(text = '', { min = 2 } = {}) {
     const f = fold(p.name);
     const dentro = fusionado.find((q) => {
       const g = fold(q.name);
-      return g.includes(f) || f.includes(g) || compartenApellido(g, f);
+      return g.includes(f) || f.includes(g) || compartenApellido(g, f) || encadenan(g, f);
     });
-    if (dentro) { dentro.count += p.count; continue; }
+    if (dentro) {
+      dentro.count += p.count;
+      // Si el nuevo trozo alarga el nombre ("Rodrigo Gallina" + "Gallina
+      // Avilés"), se guarda la forma completa: "Rodrigo Gallina Avilés".
+      const unido = encadenar(dentro.name, p.name);
+      if (unido) dentro.name = unido;
+      continue;
+    }
     fusionado.push({ ...p });
   }
   return fusionado.map((p) => ({ ...p, type: 'persona' }));
+}
+
+/**
+ * Corta un nombre en la primera palabra que, en español, abre una oración
+ * nueva. Devuelve "" si no queda un nombre utilizable.
+ */
+function cortarEnAperturaDeFrase(raw) {
+  const partes = raw.split(/\s+/);
+  for (let i = 1; i < partes.length; i++) {
+    if (ABRE_FRASE.test(` ${partes[i]}`)) return partes.slice(0, i).join(' ');
+  }
+  return raw;
+}
+
+/**
+ * "Rodrigo Gallina" y "Gallina Avilés" son la misma persona escrita en dos
+ * trozos que se solapan: el final de uno es el comienzo del otro. Pasa siempre
+ * con los apodos entre comillas (Rodrigo 'Gallina' Avilés).
+ */
+function encadenan(a, b) {
+  const pa = a.split(/\s+/), pb = b.split(/\s+/);
+  if (pa.length < 2 || pb.length < 2) return false;
+  const solapa = (x, y) => x[x.length - 1] === y[0] && x[x.length - 1].length >= 5;
+  return solapa(pa, pb) || solapa(pb, pa);
+}
+
+/** Devuelve el nombre completo que resulta de encadenar dos trozos. */
+function encadenar(a, b) {
+  const pa = fold(a).split(/\s+/), pb = fold(b).split(/\s+/);
+  const une = (x, y, nx, ny) =>
+    x[x.length - 1] === y[0] && x.length + y.length - 1 > Math.max(x.length, y.length)
+      ? [...nx, ...ny.slice(1)].join(' ')
+      : null;
+  const na = a.split(/\s+/), nb = b.split(/\s+/);
+  return une(pa, pb, na, nb) || une(pb, pa, nb, na);
 }
 
 /** Dos nombres que comparten nombre de pila y apellido son el mismo. */

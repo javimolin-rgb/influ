@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-22T01:51:56.016Z",
-  "tookMs": 15879,
+  "generated": "2026-12-22T02:31:10.299Z",
+  "tookMs": 20478,
   "sources": [
     {
       "id": "biobiochile",
@@ -9,7 +9,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.biobiochile.cl/static/google-news-sitemap.xml",
-      "newest": "2026-12-22T01:26:25.000Z"
+      "newest": "2026-12-22T02:27:53.000Z"
     },
     {
       "id": "lacuarta",
@@ -27,7 +27,7 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.pagina7.cl/_files/sitemaps/sitemap_news.xml",
-      "newest": "2026-12-22T01:14:12.000Z"
+      "newest": "2026-12-22T02:24:39.000Z"
     },
     {
       "id": "meganoticias",
@@ -36,13 +36,13 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.meganoticias.cl/sitemaps/sitemap-news.xml",
-      "newest": "2026-12-22T01:20:00.000Z"
+      "newest": "2026-12-22T02:27:00.000Z"
     },
     {
       "id": "fmdos",
       "name": "FMDos",
       "ok": true,
-      "count": 32,
+      "count": 40,
       "format": "rss",
       "endpoint": "https://www.fmdos.cl/feed/",
       "newest": "2026-12-21T21:48:09.000Z"
@@ -51,7 +51,7 @@
       "id": "elfiltrador",
       "name": "El Filtrador",
       "ok": true,
-      "count": 7,
+      "count": 8,
       "format": "sitemap",
       "endpoint": "https://elfiltrador.com/sitemap_index.xml",
       "newest": "2026-12-22T01:30:57.000Z"
@@ -60,7 +60,7 @@
       "id": "tecache",
       "name": "Te Caché",
       "ok": true,
-      "count": 7,
+      "count": 12,
       "format": "rss",
       "endpoint": "https://tecache.cl/feed/",
       "newest": "2026-12-21T19:17:33.000Z"
@@ -69,7 +69,7 @@
       "id": "fotech",
       "name": "Fotech",
       "ok": true,
-      "count": 12,
+      "count": 19,
       "format": "rss",
       "endpoint": "https://www.fotech.cl/feed/",
       "newest": "2026-12-21T22:19:09.000Z"
@@ -78,7 +78,7 @@
       "id": "copuchando",
       "name": "Copuchando",
       "ok": true,
-      "count": 5,
+      "count": 10,
       "format": "rss",
       "endpoint": "https://copuchando.cl/feed/",
       "newest": "2026-12-22T00:45:24.000Z"

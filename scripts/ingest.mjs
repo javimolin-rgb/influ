@@ -23,6 +23,8 @@ import { stripHtml, clean, truncate } from '../assets/js/analysis/text.js';
 import { buildBrief, buildTimeline } from '../assets/js/analysis/extract.js';
 import { scoreItem, scoreCluster } from '../assets/js/analysis/score.js';
 import { clusterItems, confirmationNote } from '../assets/js/analysis/cluster.js';
+import { buildHistorias } from '../assets/js/analysis/sagas.js';
+import { buildGraph } from '../assets/js/analysis/graph.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = resolve(ROOT, 'data');
@@ -177,6 +179,20 @@ async function main() {
   const heats = clusters.reduce((a, c) => ({ ...a, [c.heat]: (a[c.heat] || 0) + 1 }), {});
   log(`  ${clusters.length} casos agrupados.  ${Object.entries(heats).map(([k, v]) => `${k}:${v}`).join('  ')}`);
 
+  /* ── historias y red de contactos ─────────────────────────────── */
+  const historias = buildHistorias(clusters, items);
+  const graph = buildGraph(items, clusters, { minGrado: 1 });
+  log(`  ${historias.length} historias encadenadas · red de ${graph.nodes.length} nombres y ${graph.edges.length} vínculos.`);
+
+  // Índice liviano para que la ficha de un caso sepa a qué historia pertenece
+  // sin tener que cargar el archivo completo de la red.
+  const enHistoria = {};
+  for (const h of historias) {
+    for (const c of h.capitulos) {
+      enHistoria[c.clusterId] = { id: h.id, titulo: h.titulo, n: c.n, total: h.capitulos.length, estado: h.estado };
+    }
+  }
+
   /* ── salida ───────────────────────────────────────────────────── */
   const feed = {
     schema: 2,
@@ -185,15 +201,27 @@ async function main() {
     tookMs: Date.now() - t0,
     counts: { items: items.length, clusters: clusters.length, sourcesOk: status.filter((s) => s.ok).length, sourcesTotal: status.length },
     heats,
+    historias: historias.length,
+    enHistoria,
     items,
     clusters,
   };
 
+  const red = {
+    schema: 1,
+    generated: feed.generated,
+    counts: { historias: historias.length, nodos: graph.nodes.length, vinculos: graph.edges.length },
+    historias,
+    graph,
+  };
+
   if (!existsSync(DATA)) await mkdir(DATA, { recursive: true });
   await writeFile(resolve(DATA, 'feed.json'), JSON.stringify(feed), 'utf8');
+  await writeFile(resolve(DATA, 'red.json'), JSON.stringify(red), 'utf8');
   await writeFile(resolve(DATA, 'status.json'), JSON.stringify({ generated: feed.generated, tookMs: feed.tookMs, sources: status }, null, 2), 'utf8');
 
-  log(`\n✓ data/feed.json  (${(JSON.stringify(feed).length / 1024).toFixed(0)} KB)  en ${((Date.now() - t0) / 1000).toFixed(1)}s\n`);
+  log(`\n✓ data/feed.json  (${(JSON.stringify(feed).length / 1024).toFixed(0)} KB)`);
+  log(`✓ data/red.json   (${(JSON.stringify(red).length / 1024).toFixed(0)} KB)  en ${((Date.now() - t0) / 1000).toFixed(1)}s\n`);
 }
 
 /** Deja en la ficha solo lo que la página usa, para no inflar el JSON. */

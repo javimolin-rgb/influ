@@ -42,6 +42,7 @@ export function renderCaso(root, { onVolver, onIrEstudio }) {
       h('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer' }, 'Abrir la nota original ', icon('external', 'ico ico-sm')),
     ),
     h('p', { style: { fontSize: 'var(--fs-xs)', color: 'var(--txt-3)' } }, ver.hint),
+    tiraHistoria(cluster),
   );
 
   /* ── ficha ────────────────────────────────────────────── */
@@ -204,4 +205,31 @@ function agendar(item, cluster) {
   });
   toast('Agendado para hoy. Cámbiale la fecha en el Calendario.', 'ok');
   return ev;
+}
+
+
+/**
+ * Si el caso es capítulo de una historia más larga, lo dice arriba de todo y
+ * deja a mano los capítulos de antes y de después. Grabar el capítulo 4 sin
+ * saber qué pasó en el 1 es la forma más rápida de decir algo desactualizado.
+ */
+function tiraHistoria(cluster) {
+  if (!cluster) return null;
+  const marca = state.feed?.enHistoria?.[cluster.id];
+  if (!marca) return null;
+
+  const h4 = (state.red?.historias || []).find((x) => x.id === marca.id);
+  const items = state.feed?.items || [];
+
+  return h('div', { class: 'caso-hist' },
+    h('div', { class: 'caso-hist-top' },
+      icon('historia'),
+      h('span', {}, 'Capítulo ', h('b', {}, String(marca.n)), ' de ', h('b', {}, String(marca.total)), ' de una historia en curso: '),
+      h('a', { href: `#/linea/${marca.id}` }, marca.titulo)),
+    h4 ? h('ol', { class: 'caso-hist-caps' }, h4.capitulos.map((c) =>
+      h('li', { class: c.clusterId === cluster.id ? 'aqui' : '' },
+        h('a', { href: `#/caso/${c.clusterId}` },
+          h('span', { class: 'cap-pos' }, String(c.n)),
+          h('span', { class: 'cap-tit' }, c.titulo),
+          h('span', { class: 'cap-fecha' }, relativeLabel(c.cuando)))))) : null);
 }

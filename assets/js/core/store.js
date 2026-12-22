@@ -48,8 +48,10 @@ export const state = {
   feed: null,          // data/feed.json
   registry: null,      // data/sources.json
   status: null,        // data/status.json
+  red: null,           // data/red.json — historias y mapa de contactos
   vista: 'radar',
   casoActivo: null,
+  historiaActiva: null,
   cargando: false,
   ultimoError: null,
   mesVisible: new Date(),

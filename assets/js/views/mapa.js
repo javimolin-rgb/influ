@@ -1,0 +1,276 @@
+/**
+ * mapa.js — el mapa de contactos.
+ *
+ * Cada nombre que aparece en las noticias es un punto; cada vínculo, una
+ * línea con el color de su tipo. El mapa crece solo: cada persona nueva que
+ * aparece en una nota se engancha a las que ya estaban.
+ *
+ * Se puede tocar un nombre para quedarse solo con su círculo cercano, y desde
+ * ahí saltar a los casos donde sale.
+ */
+import { h, s as svg, icon, mount, toast, $ } from '../core/dom.js';
+import { state, set } from '../core/store.js';
+import { layout, vecinos, egoNet } from '../analysis/graph.js';
+import { VINCULOS, vinculo } from '../analysis/relations.js';
+import { relativeLabel } from '../analysis/dates.js';
+
+const TIPO_NODO = {
+  persona: { label: 'Persona', forma: 'circulo' },
+  programa: { label: 'Programa', forma: 'cuadrado' },
+  canal: { label: 'Canal', forma: 'cuadrado' },
+  institucion: { label: 'Institución', forma: 'rombo' },
+};
+
+let vista = { foco: null, saltos: 1, tipo: 'todos', minPeso: 2, zoom: 1, pan: { x: 0, y: 0 } };
+
+export function renderMapa(root) {
+  const red = state.red;
+  if (!red) {
+    return mount(root, cabecera(), h('div', { class: 'empty' },
+      icon('red', 'ico-xl'),
+      h('p', {}, 'Armando el mapa de contactos…'),
+      h('p', { class: 'muted' }, 'Se construye con la última recolección. Si no aparece, pulsa Actualizar ahora.')));
+  }
+
+  const g = red.graph;
+  const filtrado = filtrar(g, vista);
+
+  if (!filtrado.nodes.length) {
+    return mount(root, cabecera(), controles(g, () => renderMapa(root)),
+      h('div', { class: 'empty' }, h('p', {}, 'Ningún vínculo pasa este filtro.'),
+        h('button', { class: 'btn', onclick: () => { vista.minPeso = 1; vista.tipo = 'todos'; vista.foco = null; renderMapa(root); } }, 'Soltar filtros')));
+  }
+
+  const W = 1100, H = 760;
+  const puestos = layout(filtrado.nodes, filtrado.edges, { width: W, height: H, pasos: filtrado.nodes.length > 90 ? 200 : 320 });
+  const pos = new Map(puestos.map((n) => [n.key, n]));
+
+  const lienzo = svg('svg', {
+    class: 'red-svg', viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMid meet',
+    role: 'img', 'aria-label': `Mapa de ${puestos.length} nombres y ${filtrado.edges.length} vínculos`,
+  });
+
+  const capaLineas = svg('g', { class: 'red-lineas' });
+  const capaNodos = svg('g', { class: 'red-nodos' });
+
+  for (const e of filtrado.edges) {
+    const A = pos.get(e.a), B = pos.get(e.b);
+    if (!A || !B) continue;
+    const v = vinculo(e.type);
+    const linea = svg('line', {
+      x1: A.x, y1: A.y, x2: B.x, y2: B.y,
+      class: `red-linea v-${v.color}`,
+      'stroke-width': Math.min(1 + Math.log2(1 + e.weight) * 0.9, 6),
+      dataset: { a: e.a, b: e.b },
+    });
+    linea.appendChild(svg('title', {}, `${A.name} — ${v.label} — ${B.name}\n${e.evidence || ''}`));
+    capaLineas.appendChild(linea);
+  }
+
+  // Las etiquetas se colocan por orden de importancia y se omite la que
+  // chocaría con una ya puesta: un mapa con nombres encimados no se lee.
+  const radio = (n) => 6 + Math.min(Math.sqrt(n.menciones) * 2.1, 16);
+  // Los puntos también son obstáculos: una etiqueta encima de otro nodo es
+  // tan ilegible como una encima de otra etiqueta.
+  const puestas = puestos.map((n) => {
+    const r = radio(n) + 2;
+    return { x1: n.x - r, x2: n.x + r, y1: n.y - r, y2: n.y + r };
+  });
+  const choca = (caja) => puestas.some((q) =>
+    !(caja.x2 < q.x1 || caja.x1 > q.x2 || caja.y2 < q.y1 || caja.y1 > q.y2));
+  const cabe = (n, r) => {
+    const ancho = Math.min(n.name.length, 20) * 5.6 + 8;
+    // Se prueba debajo y, si no cabe, encima del punto.
+    for (const dy of [r + 4, -(r + 17)]) {
+      const caja = { x1: n.x - ancho / 2, x2: n.x + ancho / 2, y1: n.y + dy, y2: n.y + dy + 14 };
+      if (!choca(caja)) { puestas.push(caja); return dy > 0 ? r + 13 : -(r + 7); }
+    }
+    return null;
+  };
+  const porPeso = [...puestos].sort((a, b) => (b.grado + b.menciones / 4) - (a.grado + a.menciones / 4));
+  const conEtiqueta = new Map();     // key → desplazamiento vertical de la etiqueta
+  for (const n of porPeso) {
+    const r = radio(n);
+    const dy = cabe(n, r);
+    if (dy != null) conEtiqueta.set(n.key, dy);
+    else if (vista.foco === n.key) conEtiqueta.set(n.key, r + 13);
+  }
+
+  for (const n of puestos) {
+    const r = 6 + Math.min(Math.sqrt(n.menciones) * 2.1, 16);
+    const grupo = svg('g', {
+      class: `red-nodo t-${n.type}${vista.foco === n.key ? ' es-foco' : ''}`,
+      dataset: { key: n.key },
+      tabindex: '0', role: 'button',
+      'aria-label': `${n.name}, ${n.grado} vínculos, ${n.nCasos} casos`,
+      onclick: () => { vista.foco = vista.foco === n.key ? null : n.key; renderMapa(root); },
+      onkeydown: (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); vista.foco = vista.foco === n.key ? null : n.key; renderMapa(root); } },
+    });
+    grupo.appendChild(forma(n, r));
+    if (conEtiqueta.has(n.key)) {
+      grupo.appendChild(svg('text', { x: n.x, y: n.y + conEtiqueta.get(n.key), class: 'red-etq' }, corto(n.name)));
+    }
+    grupo.appendChild(svg('title', {}, `${n.name}\n${TIPO_NODO[n.type]?.label || n.type} · ${n.grado} vínculos · ${n.nCasos} casos`));
+    capaNodos.appendChild(grupo);
+  }
+
+  lienzo.appendChild(capaLineas);
+  lienzo.appendChild(capaNodos);
+
+  mount(root,
+    cabecera(),
+    controles(g, () => renderMapa(root)),
+    h('div', { class: 'red-layout' },
+      h('div', { class: 'red-lienzo card' }, lienzo, leyenda()),
+      panel(g, root)));
+}
+
+function forma(n, r) {
+  if (n.type === 'persona') return svg('circle', { cx: n.x, cy: n.y, r, class: `red-p a-${n.area}` });
+  if (n.type === 'institucion') {
+    const d = r * 1.15;
+    return svg('polygon', { points: `${n.x},${n.y - d} ${n.x + d},${n.y} ${n.x},${n.y + d} ${n.x - d},${n.y}`, class: 'red-i' });
+  }
+  const l = r * 1.7;
+  return svg('rect', { x: n.x - l / 2, y: n.y - l / 2, width: l, height: l, rx: 3, class: `red-c tn-${n.type}` });
+}
+
+const corto = (s) => (s.length > 20 ? `${s.slice(0, 19)}…` : s);
+
+/* ── filtros ───────────────────────────────────────────────────── */
+
+function filtrar(g, v) {
+  let base = g;
+  if (v.foco) base = egoNet(g, v.foco, v.saltos);
+
+  let edges = base.edges.filter((e) => e.weight >= v.minPeso);
+  if (v.tipo !== 'todos') edges = edges.filter((e) => e.type === v.tipo);
+
+  const vivos = new Set(edges.flatMap((e) => [e.a, e.b]));
+  if (v.foco) vivos.add(v.foco);
+  let nodes = base.nodes.filter((n) => vivos.has(n.key));
+
+  // Un mapa con 200 nombres no se lee: se queda con los más conectados.
+  const TOPE = v.foco ? 70 : 60;
+  if (nodes.length > TOPE) {
+    const quedan = new Set(nodes.slice(0, TOPE).map((n) => n.key));
+    if (v.foco) quedan.add(v.foco);
+    nodes = nodes.filter((n) => quedan.has(n.key));
+    edges = edges.filter((e) => quedan.has(e.a) && quedan.has(e.b));
+  }
+  return { nodes, edges };
+}
+
+/* ── piezas ────────────────────────────────────────────────────── */
+
+function cabecera() {
+  return h('header', { class: 'vista-head' },
+    h('h1', {}, 'Mapa de contactos'),
+    h('p', { class: 'lead' },
+      'Quién aparece con quién en las noticias de los últimos días. El color de la línea dice de qué se conocen. ',
+      'Toca un nombre para ver solo su círculo cercano.'));
+}
+
+function controles(g, redibujar) {
+  const tipos = [['todos', 'Todos los vínculos'], ...VINCULOS.map((v) => [v.id, v.label])];
+  const usados = new Set(g.edges.map((e) => e.type));
+
+  return h('div', { class: 'red-controles' },
+    h('label', { class: 'campo' },
+      h('span', { class: 'campo-etq' }, 'Buscar nombre'),
+      h('input', {
+        type: 'search', placeholder: 'Pamela, Canal 13…', class: 'input', value: '',
+        oninput: (e) => {
+          const q = e.target.value.trim().toLowerCase();
+          if (q.length < 3) return;
+          const hit = g.nodes.find((n) => n.name.toLowerCase().includes(q));
+          if (hit && hit.key !== vista.foco) { vista.foco = hit.key; redibujar(); setTimeout(() => $('.red-controles input[type=search]')?.focus(), 30); }
+        },
+      })),
+    h('label', { class: 'campo' },
+      h('span', { class: 'campo-etq' }, 'Tipo de vínculo'),
+      h('select', { class: 'input', onchange: (e) => { vista.tipo = e.target.value; redibujar(); } },
+        tipos.filter(([id]) => id === 'todos' || usados.has(id)).map(([id, label]) =>
+          h('option', { value: id, selected: vista.tipo === id }, label)))),
+    h('label', { class: 'campo' },
+      h('span', { class: 'campo-etq' }, `Fuerza mínima: ${vista.minPeso}`),
+      h('input', {
+        type: 'range', min: '1', max: '20', value: String(vista.minPeso), class: 'rango',
+        oninput: (e) => { vista.minPeso = +e.target.value; redibujar(); },
+      })),
+    vista.foco && h('label', { class: 'campo' },
+      h('span', { class: 'campo-etq' }, 'Alcance'),
+      h('select', { class: 'input', onchange: (e) => { vista.saltos = +e.target.value; redibujar(); } },
+        [['1', 'Contactos directos'], ['2', 'Contactos de contactos']].map(([v, l]) =>
+          h('option', { value: v, selected: String(vista.saltos) === v }, l)))),
+    vista.foco && h('button', { class: 'btn', onclick: () => { vista.foco = null; redibujar(); } }, icon('x'), 'Ver todo el mapa'));
+}
+
+function leyenda() {
+  return h('div', { class: 'red-leyenda' },
+    VINCULOS.filter((v) => v.id !== 'mencion').map((v) =>
+      h('span', { class: 'ley' }, h('i', { class: `ley-linea v-${v.color}` }), v.label)),
+    h('span', { class: 'ley' }, h('i', { class: 'ley-linea v-gris' }), 'Aparecen juntos'),
+    h('span', { class: 'ley sep' }, h('i', { class: 'ley-forma f-circulo' }), 'Persona'),
+    h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-cuadrado' }), 'Programa o canal'),
+    h('span', { class: 'ley' }, h('i', { class: 'ley-forma f-rombo' }), 'Institución'));
+}
+
+function panel(g, root) {
+  if (!vista.foco) {
+    const top = g.nodes.filter((n) => n.type === 'persona').slice(0, 14);
+    return h('aside', { class: 'red-panel' },
+      h('div', { class: 'card' },
+        h('h3', { class: 'card-tit' }, 'Los más conectados'),
+        h('p', { class: 'muted sm' }, 'Quien aparece en más historias, con más gente alrededor.'),
+        h('ol', { class: 'rank' }, top.map((n) =>
+          h('li', { onclick: () => { vista.foco = n.key; renderMapa(root); } },
+            h('span', { class: 'rank-n' }, n.name),
+            h('span', { class: 'rank-v' }, `${n.grado} vínculos`))))),
+      h('div', { class: 'card' },
+        h('h3', { class: 'card-tit' }, 'Cómo leerlo'),
+        h('ul', { class: 'nota-lista' },
+          h('li', {}, 'El tamaño del punto es cuánto se habla de esa persona.'),
+          h('li', {}, 'El grosor de la línea es cuántas veces aparecieron relacionados.'),
+          h('li', {}, 'El color dice de qué: pelea, disculpa, pareja, familia, trabajo o causa legal.'),
+          h('li', {}, 'La plataforma lee el lenguaje de la nota. Si no reconoce el verbo, la línea queda gris y dice solo que aparecen juntos.'))));
+  }
+
+  const n = g.nodes.find((x) => x.key === vista.foco);
+  if (!n) { vista.foco = null; return h('aside', { class: 'red-panel' }); }
+  const vec = vecinos(g, n.key);
+  const casos = (state.feed?.clusters || []).filter((c) => n.casos.includes(c.id));
+
+  return h('aside', { class: 'red-panel' },
+    h('div', { class: 'card ficha-persona' },
+      h('span', { class: 'kicker' }, TIPO_NODO[n.type]?.label || n.type),
+      h('h2', {}, n.name),
+      h('div', { class: 'chips' },
+        h('span', { class: 'chip' }, `${n.grado} vínculos`),
+        h('span', { class: 'chip' }, `${n.nCasos} casos`),
+        h('span', { class: 'chip' }, `${n.menciones} menciones`),
+        n.protagonista > 0 && h('span', { class: 'chip chip-on' }, `protagonista ${n.protagonista}×`)),
+      h('p', { class: 'muted sm' }, `Visto por primera vez ${relativeLabel(n.primero)} · última vez ${relativeLabel(n.ultimo)}`)),
+
+    h('div', { class: 'card' },
+      h('h3', { class: 'card-tit' }, 'De qué se conocen'),
+      vec.length
+        ? h('ul', { class: 'vinc-lista' }, vec.slice(0, 16).map(({ node, edge }) => {
+            const v = vinculo(edge.type);
+            return h('li', { class: 'vinc' },
+              h('button', { class: 'vinc-nombre', onclick: () => { vista.foco = node.key; renderMapa(root); } }, node.name),
+              h('span', { class: `vinc-tipo v-${v.color}` }, v.label),
+              edge.evidence && h('p', { class: 'vinc-prueba' }, `"${edge.evidence}"`),
+              h('span', { class: 'vinc-meta' }, `${edge.nCasos} caso${edge.nCasos > 1 ? 's' : ''} · ${edge.medios.slice(0, 2).join(', ')}`));
+          }))
+        : h('p', { class: 'muted' }, 'Sin vínculos con el filtro actual.')),
+
+    casos.length && h('div', { class: 'card' },
+      h('h3', { class: 'card-tit' }, 'Sale en estos casos'),
+      h('ul', { class: 'mini-casos' }, casos.slice(0, 10).map((c) => {
+        const lead = (state.feed?.items || []).find((i) => i.id === c.leadId);
+        return h('li', {},
+          h('a', { href: `#/caso/${c.id}` }, lead?.title || c.id),
+          h('span', { class: 'mini-meta' }, `${lead?.sourceName || ''} · ${relativeLabel(c.latest)}`));
+      }))));
+}

@@ -29,6 +29,23 @@ velocidad y atajos de teclado. Checklist final antes de publicar.
 **Calendario** — mes a mes, con estados idea / planificado / grabado /
 publicado. Se guarda en el navegador; hay botones de exportar e importar.
 
+**Historias** — los casos encadenados como relato. La pelea del lunes, la
+disculpa del martes y la reacción del miércoles son tres casos y **una sola
+historia**. Cada hilo muestra sus capítulos en orden, quiénes aparecen y, abajo
+del título, **por qué la plataforma los unió** — para que el criterio se pueda
+discutir en vez de tener que creerle.
+
+**Mapa de contactos** — la red de quién aparece con quién. Cada persona,
+programa, canal o institución es un punto; cada vínculo es una línea con el
+color de su tipo. El mapa crece solo: cada nombre nuevo que sale en una nota se
+engancha a los que ya estaban. Al tocar un nombre, el mapa se reduce a su
+círculo cercano y el panel explica de qué se conocen, **con la frase de la nota
+donde se vio**.
+
+**Línea de tiempo** — todo en orden de llegada, por día y hora, con la
+temperatura de cada caso y una marca morada en los que son capítulo de una
+historia más larga.
+
 **Fuentes** — el registro completo de medios con su nivel de confianza, riesgo
 de rumor, para qué sirve cada uno y cuándo desconfiar. Incluye el *playbook*
 ("para confirmar un cahuín, parte por…") y las cuentas de Instagram a vigilar.
@@ -63,6 +80,50 @@ Los siete primeros son los del video de referencia, adaptados a noticias.
 
 ---
 
+---
+
+## Cómo decide que dos casos son la misma historia
+
+No basta con que se parezcan los titulares. Para encadenarlos tiene que haber
+**gente en común**, y el puntaje suma así:
+
+| Señal | Puntos |
+|---|---|
+| Dos o más personas aparecen en ambos | 3 a 5 |
+| Una sola persona en común | 1 |
+| Mismo protagonista | 2 |
+| Mismo programa, canal o institución de fondo | 0,5 por cada uno, máximo 1 |
+| Parecido de texto | hasta 6, proporcional |
+
+Se unen desde 4 puntos, dentro de una ventana de 21 días. **Sin ninguna persona
+en común el puntaje se corta en 1,5**, así que dos notas que hablan parecido
+pero de gente distinta nunca se juntan. El encadenado es transitivo: si A sigue
+a B y B sigue a C, los tres son un solo relato.
+
+## Cómo decide de qué se conocen dos personas
+
+Lee cada oración, busca dos nombres dentro de ella y clasifica por el lenguaje
+que los une. El tipo más específico gana:
+
+| Vínculo | Color | Se dispara con |
+|---|---|---|
+| Familia | violeta | hijo, madre, hermana, sobrino… |
+| Causa legal | ámbar | demandó, querella, tribunal, condena… |
+| Vínculo sentimental | rosa | pareja, pololeo, separación, infidelidad… |
+| Disculpa o acercamiento | verde | se disculpó, perdón, hicieron las paces… |
+| Conflicto | coral | peleó, encaró, funó, arremetió… |
+| Apoyo público | verde | defendió, respaldó, felicitó… |
+| Trabajan juntos | cian | compañeros, conduce, panelista, fichó… |
+| Aparecen juntos | gris punteado | no reconoció el verbo |
+
+La disculpa pesa **más** que el conflicto a propósito: si una nota dice que
+pelearon y que después se disculparon, el estado de hoy es la disculpa.
+
+Cuando no reconoce el verbo, la línea queda **gris y punteada** y dice solo que
+aparecen juntos. Nunca inventa un vínculo que el texto no sostiene.
+
+---
+
 ## Cómo publicarlo en GitHub Pages
 
 1. **Settings → Pages**
@@ -86,8 +147,9 @@ sirva las carpetas tal cual.
 2. Descarga sitemaps de Google News y feeds RSS/Atom de cada medio
 3. Normaliza, deduplica y agrupa en casos
 4. Entra a las notas más fuertes a sacar cuerpo, imagen y citas
-5. Escribe `data/feed.json` y `data/status.json`
-6. Hace commit **solo si algo cambió**
+5. Encadena las historias y arma el mapa de contactos
+6. Escribe `data/feed.json`, `data/red.json` y `data/status.json`
+7. Hace commit **solo si algo cambió**
 
 > La Action necesita permiso de escritura: **Settings → Actions → General →
 > Workflow permissions → Read and write permissions**.
@@ -162,6 +224,12 @@ Para apagar un medio sin borrarlo: `"enabled": false`.
 - Los resúmenes son **extractivos**: la plataforma elige frases que el medio ya
   escribió, nunca inventa texto. Si una nota está mal escrita, el resumen hereda
   ese problema.
+- Los nombres se detectan por mayúsculas, sin diccionario de personas. Hay
+  filtros para cargos, lugares, empresas, programas y marcas de medios, pero
+  **de vez en cuando se va a colar algo que no es una persona**. Si ves uno
+  repetido, agrégalo al filtro en `assets/js/analysis/entities.js`.
+- El mapa muestra como máximo 60 nombres a la vez (70 al enfocar a alguien).
+  Con más, deja de leerse. El control de **fuerza mínima** sube ese corte.
 
 ---
 
@@ -189,13 +257,15 @@ assets/css/app.css          todos los componentes
 assets/js/app.js            arranque, ruteo por hash, atajos
 assets/js/core/             dom, iconos, store (localStorage)
 assets/js/analysis/         texto, señales, fechas, entidades, resumen,
-                            puntaje, agrupación
+                            puntaje, agrupación, relaciones, historias, grafo
 assets/js/ingest/           parsers, normalización, fetch con proxies, vivo
 assets/js/codes/            los 15 códigos y su renderizado
-assets/js/views/            radar, caso, estudio, calendario, fuentes
+assets/js/views/            radar, historias, mapa, línea, caso, estudio,
+                            calendario, fuentes
 scripts/ingest.mjs          el mismo pipeline, en Node, para la Action
 data/sources.json           el registro de medios (editable)
 data/feed.json              lo que escribe la Action
+data/red.json               historias encadenadas y mapa de contactos
 data/status.json            cómo le fue a cada medio en la última corrida
 ```
 
@@ -210,5 +280,5 @@ navegador y en Node. No hay dos versiones de la lógica que puedan desincronizar
 |---|---|
 | `R` | Actualizar ahora |
 | `/` | Buscar |
-| `1`–`5` | Cambiar de vista |
+| `1`–`8` | Cambiar de vista |
 | `Esc` | Cerrar teleprónter o modal |
