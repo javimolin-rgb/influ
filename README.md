@@ -321,6 +321,26 @@ historia momento a momento.
 En toda la plataforma un tramo de una historia se llama **momento**, no
 capítulo. Antes cada vista usaba una palabra distinta.
 
+## El estudio
+
+El guion no es un bloque de texto: es una secuencia con tiempos. El gancho
+tiene tres segundos y el cierre seis, y cada bloque lleva su cronómetro y su
+texto en pantalla, porque casi nadie mira con sonido.
+
+Los tiempos de cada tramo viven en un solo sitio, junto al generador que los
+respeta. Antes había una copia en la vista y otra en el generador, no
+coincidían, y el borrador incumplía casi todos los tramos: pedía 40 segundos
+y entregaba 51. Ahora cada bloque se recorta a los segundos que anuncia,
+cortando en frase, en coma o en palabra entera, nunca a media palabra.
+
+Un borrador es un punto de partida, no un guion terminado: sale de frases
+del artículo, así que suena a prensa y hay que pasarlo a tu voz. Para eso
+están el panel de pegar, el botón de rehacer y el de armar el guion de la
+historia completa.
+
+El teleprónter tiene velocidad, pausa, tamaño y modo espejo, y se cierra con
+Escape.
+
 ## Las historias y la memoria
 
 Una historia es una secuencia de momentos: la pelea del lunes, la disculpa

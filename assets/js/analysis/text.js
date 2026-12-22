@@ -84,6 +84,13 @@ export function clean(s = '') {
 export function sentences(text = '') {
   if (!text) return [];
   const guarded = String(text)
+    // El raspado pega frases sin espacio ("el escenario.Noticia en
+    // desarrollo"): sin esto quedaban como una sola y salían enteras en un
+    // punto clave. Solo cuando antes del punto hay minúscula, para no partir
+    // BIOBIOCHILE.CL ni las iniciales.
+    .replace(/([a-záéíóúñ])\.(?=[A-ZÁÉÍÓÚÑ][a-záéíóúñ]{2})/g, '$1. ')
+    // Puntos suspensivos mal formados que dejaban "públicamente.." al final.
+    .replace(/([a-záéíóúñ0-9])\.{2}(?!\.)/g, '$1.')
     .replace(/\b(Sr|Sra|Srta|Dr|Dra|Lic|Prof|Av|Gral|Cap|Ud|Uds|etc|p\.?\s?ej|aprox)\./gi, '$1\u0001')
     .replace(/\b([A-ZÁÉÍÓÚÑ])\.(?=[A-ZÁÉÍÓÚÑ]\.)/g, '$1\u0001')
     .replace(/\b(EE|UU|RR|HH|SS)\./g, '$1\u0001');
@@ -152,6 +159,36 @@ export function wordCount(s = '') {
 /** Segundos de lectura en voz alta a ritmo de video vertical (~2.7 palabras/seg). */
 export function speakSeconds(s = '', wps = 2.7) {
   return Math.round(wordCount(s) / wps);
+}
+
+/**
+ * Recorta un texto para que quepa en los segundos que se le dan al hablar.
+ *
+ * El guion mostraba el objetivo de cada bloque y entregaba un borrador que
+ * lo incumplía en casi todos: el gancho pedía 3 s y traía 6, el total pedía
+ * 40 s y traía 51. Se corta en frase; si no hay, en coma; si tampoco, en
+ * palabra entera. Nunca a media palabra.
+ */
+export function aSegundos(texto = '', segundos = 8, wps = 2.7) {
+  const t = String(texto).trim();
+  if (!t) return '';
+  if (speakSeconds(t, wps) <= segundos) return t;
+
+  const palabras = t.split(/\s+/);
+  const cabe = Math.max(3, Math.floor(segundos * wps));
+  if (palabras.length <= cabe) return t;
+
+  const corto = palabras.slice(0, cabe).join(' ');
+
+  // Primero, la última frase completa que quepa.
+  const frase = corto.search(/[.!?…][^.!?…]*$/);
+  if (frase > 0 && frase >= corto.length * 0.45) return corto.slice(0, frase + 1).trim();
+
+  // Si no, la última coma: corta la subordinada y deja algo que se puede leer.
+  const coma = corto.lastIndexOf(',');
+  if (coma > 0 && coma >= corto.length * 0.5) return corto.slice(0, coma).trim() + '…';
+
+  return corto.replace(/[\s,;:]+$/, '') + '…';
 }
 
 /** Primera letra en mayúscula, sin tocar el resto. */

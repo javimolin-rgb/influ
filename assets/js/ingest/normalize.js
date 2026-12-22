@@ -22,6 +22,16 @@ const CHATARRA = [
   /\bSuscr[íi]bete\b[\s\S]{0,80}?(?=\.|$)/gi,
   /\bCompartir en\b[\s\S]{0,60}?(?=\.|$)/gi,
   /\bEtiquetas?:[\s\S]{0,120}?(?=\.|$)/gi,
+  // Navegación entre notas: se colaba entera en los puntos clave y acababa
+  // en el guion como algo que decir a cámara ("Ir a la siguiente nota…").
+  /\bIr a la (?:siguiente|anterior) nota\b[\s\S]{0,160}?(?=\.|["»”]\s|$)["»”]?/gi,
+  /\bContin[úu]a leyendo\b[\s\S]{0,120}?(?=\.|$)/gi,
+  /\b(?:Revisa|Mira|Vea|Lee)\s+(?:tambi[ée]n|ac[áa]|aqu[íi])\b[\s\S]{0,120}?(?=\.|["»”]\s|$)["»”]?/gi,
+  /\b(?:Pincha|Haz clic)\s+(?:ac[áa]|aqu[íi])\b[\s\S]{0,120}?(?=\.|$)/gi,
+  /\b[ÚUu]nete a nuestro canal\b[\s\S]{0,120}?(?=\.|$)/gi,
+  /\bDescarga la app\b[\s\S]{0,100}?(?=\.|$)/gi,
+  /\bM[áa]s informaci[óo]n en\b[\s\S]{0,100}?(?=\.|$)/gi,
+  /\bNoticia en desarrollo\b\.?/gi,
   // Pies de foto que el medio deja pegados al texto
   /\b(?:imagen|foto|ilustraci[óo]n)\s+(?:referencial\s+)?generad[ao]\s+con\s+(?:inteligencia artificial|IA)\b/gi,
   /\bgenerad[ao] con Inteligencia Artificial\b/gi,

@@ -1188,3 +1188,10 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 /* La tabla de fuentes es ancha a propósito: se desplaza dentro de su tarjeta
    en vez de estirar la página. Sin max-width la tarjeta crecía con ella. */
 .tabla-scroll { overflow-x: auto; max-width: 100%; min-width: 0; margin-bottom: 24px; }
+
+/* Estudio: de qué tipo es cada sugerencia para pegar. */
+.pegar { display: flex; gap: 8px; align-items: baseline; text-align: left; }
+.pegar-tipo {
+  flex: none; font-size: var(--fs-2xs); font-weight: 700; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--v-violeta, var(--violet));
+}

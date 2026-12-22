@@ -11,19 +11,10 @@
 import { h, icon, mount, copy, download, toast, debounce } from '../core/dom.js';
 import { state, set, itemPorId, clusterPorId, fuentePorId, relacionadosDe, guardarGuion, leerGuion, guionPlano } from '../core/store.js';
 import { speakSeconds, wordCount } from '../analysis/text.js';
-import { CODES, makeContext } from '../codes/registry.js';
+import { CODES, makeContext, objetivoDe } from '../codes/registry.js';
 import { VERDICTS } from '../analysis/signals.js';
 
-/* Cuánto debería durar cada tramo de un vertical de 40 segundos. */
-const OBJETIVOS = {
-  'Gancho': 3,
-  'Qué pasó': 8,
-  'Dato 1': 9,
-  'Dato 2': 9,
-  'La frase': 6,
-  'Cierre': 6,
-};
-const objetivoDe = (label) => OBJETIVOS[label] || 8;
+/* Los tiempos de cada tramo viven con el generador que los respeta. */
 
 /** Palabras por segundo al hablar. 2,7 es un ritmo normal de vertical. */
 const WPS = 2.7;
@@ -184,21 +175,35 @@ export function renderEstudio(root, { onVolver }) {
       h('div', { class: 'chk' }, b.pendientes.map((p) => h('div', { class: 'chk-item', dataset: { done: 'false' } },
         h('span', { class: 'chk-mark' }, '!'), h('div', {}, h('b', {}, p.label)))))) : null,
 
-    h('div', { class: 'card' },
-      h('div', { class: 'section-label' }, 'Pegar al guion'),
-      h('div', { style: { display: 'grid', gap: '6px' } },
-        (b.hooks || []).slice(0, 3).map((hk) => h('button', {
-          class: 'btn btn-sm btn-block pegar', type: 'button',
-          onclick: () => { pegarEn('Gancho', hk.text, { arriba: true }); toast('Gancho puesto arriba'); },
-        }, hk.text)),
-        (b.quotes || []).slice(0, 2).map((q) => h('button', {
-          class: 'btn btn-sm btn-block pegar', type: 'button',
-          onclick: () => { pegarEn('La frase', `Y textual dijo: "${q.text}".`); toast('Cita agregada'); },
-        }, `"${q.text.slice(0, 70)}…"`)),
-        (b.keyPoints || []).slice(0, 3).map((k) => h('button', {
-          class: 'btn btn-sm btn-block pegar', type: 'button',
-          onclick: () => { pegarEn('Dato', k.text); toast('Dato agregado'); },
-        }, k.text.slice(0, 80))))),
+    (() => {
+      // Ganchos, citas y datos salían en tres listas independientes, así que
+      // una cita que además era el gancho aparecía dos veces. Y volvía a
+      // aparecer aunque ya estuviera pegada en el guion.
+      const vistos = new Set(bloques.map((x) => huellaTexto(x.texto)).filter(Boolean));
+      const ops = [];
+      const añadir = (texto, tipo, pegar, etiqueta) => {
+        const f = huellaTexto(texto);
+        if (!f || vistos.has(f)) return;
+        vistos.add(f);
+        ops.push({ texto, tipo, pegar, etiqueta });
+      };
+      for (const hk of (b.hooks || []).slice(0, 3)) {
+        añadir(hk.text, 'Gancho', () => { pegarEn('Gancho', hk.text, { arriba: true }); toast('Gancho puesto arriba'); }, hk.text);
+      }
+      for (const q of (b.quotes || []).slice(0, 2)) {
+        añadir(q.text, 'Cita', () => { pegarEn('La frase', `Y textual dijo: "${q.text}".`); toast('Cita agregada'); }, `"${q.text.slice(0, 70)}…"`);
+      }
+      for (const k of (b.keyPoints || []).slice(0, 3)) {
+        añadir(k.text, 'Dato', () => { pegarEn('Dato', k.text); toast('Dato agregado'); }, k.text.slice(0, 80));
+      }
+      if (!ops.length) return null;
+      return h('div', { class: 'card' },
+        h('div', { class: 'section-label' }, 'Pegar al guion'),
+        h('div', { style: { display: 'grid', gap: '6px' } },
+          ops.map((o) => h('button', { class: 'btn btn-sm btn-block pegar', type: 'button', onclick: o.pegar },
+            h('span', { class: 'pegar-tipo' }, o.tipo),
+            h('span', {}, o.etiqueta)))));
+    })(),
 
     h('div', { class: 'card' },
       h('div', { class: 'section-label' }, 'Lista final'),
@@ -378,4 +383,12 @@ function teleprompter(bloques) {
   document.body.appendChild(capa);
   document.addEventListener('keydown', teclas);
   raf = requestAnimationFrame(tick);
+}
+
+
+/** Misma frase aunque cambie la puntuación o el recorte. */
+function huellaTexto(t = '') {
+  const f = String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return f ? f.slice(0, 60) : '';
 }

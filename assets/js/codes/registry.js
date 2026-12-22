@@ -13,7 +13,7 @@
  *              una versión más larga. Lleva la nota dentro, así que el
  *              modelo no inventa de dónde salió.
  */
-import { truncate, upperFirst, speakSeconds, clean, fold } from '../analysis/text.js';
+import { truncate, upperFirst, speakSeconds, clean, fold, aSegundos} from '../analysis/text.js';
 import { relativeLabel, longDate } from '../analysis/dates.js';
 
 /* ── apoyo ─────────────────────────────────────────────────────── */
@@ -248,9 +248,15 @@ export const CODES = [
     build(c) {
       const beats = [];
       const hook = c.brief.hooks?.[0]?.text || `Esto es lo que pasó con ${c.quien || 'el caso'}.`;
-      beats.push({ t: '0-3s', label: 'Gancho', text: hook });
-      beats.push({ t: '3-10s', label: 'Qué pasó', text: simplify(c.idea) });
-      c.puntos.slice(0, 2).forEach((p, i) => beats.push({ t: `${10 + i * 9}-${19 + i * 9}s`, label: `Dato ${i + 1}`, text: simplify(p) }));
+      // Cada bloque se recorta a los segundos que anuncia su franja. Antes
+      // el guion pedía 40 s y entregaba 51, incumpliendo casi todos los
+      // tramos: mostrar un objetivo y no respetarlo no sirve de nada.
+      beats.push({ t: '0-3s', label: 'Gancho', text: aSegundos(hook, OBJETIVOS['Gancho']) });
+      beats.push({ t: '3-10s', label: 'Qué pasó', text: aSegundos(simplify(c.idea), OBJETIVOS['Qué pasó']) });
+      c.puntos.slice(0, 2).forEach((p, i) => beats.push({
+        t: `${10 + i * 9}-${19 + i * 9}s`, label: `Dato ${i + 1}`,
+        text: aSegundos(simplify(p), OBJETIVOS[`Dato ${i + 1}`] || 9),
+      }));
       // Si el gancho ya es una cita, no repitas esa misma frase como "La frase".
       const hookPlano = fold(hook).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
       const cita = (c.citas || []).find((q) => {
@@ -259,7 +265,7 @@ export const CODES = [
         const trozo = plano.slice(0, 48);
         return !hookPlano.includes(trozo) && !plano.includes(hookPlano.slice(0, 48));
       });
-      if (cita) beats.push({ t: '28-34s', label: 'La frase', text: `Y textual dijo: "${truncate(cita.text, 110)}".` });
+      if (cita) beats.push({ t: '28-34s', label: 'La frase', text: `Y textual dijo: "${aSegundos(cita.text, OBJETIVOS['La frase'] - 2)}".` });
       beats.push({
         t: '34-40s', label: 'Cierre',
         text: c.pendientes.length
@@ -397,6 +403,23 @@ export const CODE_BY_SLASH = Object.fromEntries(CODES.map((c) => [c.slash, c]));
 /* ── apoyo de contenido ────────────────────────────────────────── */
 
 /** Acorta y suaviza una frase de prensa para que suene hablada. */
+/**
+ * Cuánto debería durar cada tramo de un vertical de 40 s.
+ *
+ * Vive aquí, junto al generador que la respeta, y la importa el estudio para
+ * mostrarla. Antes había una copia en cada sitio y no coincidían: la vista
+ * pedía 8 s donde el generador recortaba a 7.
+ */
+export const OBJETIVOS = {
+  'Gancho': 3,
+  'Qué pasó': 8,
+  'Dato 1': 9,
+  'Dato 2': 9,
+  'La frase': 6,
+  'Cierre': 6,
+};
+export const objetivoDe = (label) => OBJETIVOS[label] || 8;
+
 function simplify(s = '') {
   return clean(String(s)
     .replace(/^(?:Cabe (?:destacar|señalar|mencionar) que|Es (?:importante|necesario) (?:destacar|señalar) que|En (?:este|ese) sentido,|Por su parte,|Asimismo,|No obstante,|Sin embargo,)\s*/i, '')
