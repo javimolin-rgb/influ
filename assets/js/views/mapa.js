@@ -9,17 +9,13 @@
  * ahí saltar a los casos donde sale.
  */
 import { h, s as svg, icon, mount, toast, $, filtrosPlegables } from '../core/dom.js';
+import { etiquetaArea } from '../core/areas.js';
 import { state, set } from '../core/store.js';
 import { layout, vecinos, egoNet } from '../analysis/graph.js';
 import { VINCULOS, vinculo, frasearVinculo, ESTADOS } from '../analysis/relations.js';
 import { relativeLabel } from '../analysis/dates.js';
 
 /* El color del círculo dice de qué área es la persona. */
-const AREAS_MAPA = {
-  famosos: 'Famosos y redes', realities: 'Realities', tv: 'TV y rating',
-  musica: 'Música', judicial: 'Judicial', actualidad: 'Actualidad',
-  internacional: 'Internacional',
-};
 
 const TIPO_NODO = {
   persona: { label: 'Persona', forma: 'circulo' },
@@ -327,7 +323,7 @@ function leyenda(dibujado) {
     // y naranjos en un mapa cuya leyenda solo decía "Persona".
     areas.size ? h('span', { class: 'ley-sep-txt' }, 'Color del punto:') : null,
     [...areas].map((a) => h('span', { class: 'ley' },
-      h('i', { class: `ley-punto a-${a}` }), AREAS_MAPA[a] || a)));
+      h('i', { class: `ley-punto a-${a}` }), etiquetaArea(a))));
 }
 
 function panel(g, root) {

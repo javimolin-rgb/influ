@@ -17,12 +17,6 @@ let area = 'todas';
 // Al tocar cualquier filtro se vuelve a la primera, abajo.
 let tanda = 25;
 
-const AREAS = {
-  todas: 'Todo', famosos: 'Famosos y redes', realities: 'Realities',
-  tv: 'TV y rating', musica: 'Música', judicial: 'Judicial',
-  actualidad: 'Actualidad', internacional: 'Internacional',
-};
-const ESPECTACULO = ['famosos', 'realities', 'tv', 'musica'];
 
 /** Los casos que pasan todo menos el filtro que se está contando. */
 function pasan(feed, enHistoria, { rango: hrs, area: ar, soloHistorias: soloH }) {
@@ -121,8 +115,8 @@ function controles(redibujarCrudo, feed, enHistoria) {
     .map(([v, l]) => ({ v, l, n: cuenta({ rango: v }) }));
   const utiles = rangos.filter((r, i) => i === 0 || r.n > rangos[i - 1].n || r.v === rango);
 
-  const areas = [['todas', AREAS.todas], ['espectaculos', 'Solo espectáculos'],
-    ...Object.entries(AREAS).filter(([k]) => k !== 'todas')]
+  const areas = [['todas', AREAS.todas.label], ['espectaculos', 'Solo espectáculos'],
+    ...Object.entries(AREAS).filter(([k]) => k !== 'todas').map(([k, m]) => [k, m.label])]
     .map(([k, l]) => ({ k, l, n: cuenta({ area: k }) }))
     .filter((a) => a.n > 0 || a.k === area);
 

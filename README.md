@@ -639,3 +639,55 @@ navegador y en Node. No hay dos versiones de la lógica que puedan desincronizar
 | `/` | Buscar |
 | `1`–`8` | Cambiar de vista |
 | `Esc` | Cerrar teleprónter o modal |
+
+## Qué busca Chile (Tendencias)
+
+La pestaña **Tendencias** lee lo más buscado en Google Chile y lo cruza con
+tus casos. Lo parte en dos listas:
+
+- **Se busca y no lo tienes.** Ningún medio de tu lista lo ha contado todavía,
+  o la recolección no llegó. Es donde puedes llegar primero.
+- **Se busca y ya lo tienes.** Con un botón para abrir el caso.
+
+Para decidir si un caso habla de un término se usa **contención**, no
+parecido: "mapocho" son dos palabras y un titular quince, así que medir si
+se parecen los dejaría siempre fuera. Se mide si las palabras de la búsqueda
+están dentro del caso. Si encajan varios, gana el de mayor puntaje del Radar.
+
+### Qué no se mide, y por qué
+
+Pediste Google, IA, Instagram y TikTok. Solo Google es posible:
+
+| Fuente | Estado |
+|---|---|
+| Google Trends Chile | **Funciona.** Público, sin credenciales. |
+| TikTok | Necesita credenciales de su API comercial. |
+| Instagram | Igual: hace falta cuenta de empresa y token. |
+| Reddit Chile | Responde 403 a peticiones automáticas. |
+| ChatGPT, Gemini y otras IA | No publican qué les pregunta la gente. No existe fuente. |
+
+Prefiero decírtelo a que creas que estás viendo las cinco y veas una.
+
+## Las áreas y sus colores
+
+Cada área tiene un color fijo, y es el mismo en el filtro del Radar, en la
+ficha de cada caso y en el mapa. Viven en un solo archivo,
+`assets/js/core/areas.js`, para que no se separen nunca:
+
+| Área | Color |
+|---|---|
+| Famosos y redes | rosa |
+| Realities | violeta |
+| TV y rating | índigo |
+| Música | lima |
+| Policial | coral |
+| Ciudad y medio ambiente | ámbar |
+| Judicial | cian |
+| Actualidad (política, economía) | gris |
+| Internacional | naranja |
+
+El filtro de fábrica se llama **"Lo que se comenta"** y deja ver farándula,
+realities, TV, música, policial, ciudad y judicial. Antes era "Solo
+espectáculos" y escondía lo del Mapocho y los casos policiales, que es justo
+lo contrario de lo que sirve para hablar de actualidad. Política, economía e
+internacional siguen a un toque de distancia.

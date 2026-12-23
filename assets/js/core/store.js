@@ -13,6 +13,7 @@ const SCHEMA = 1;
 const DEFAULTS = {
   schema: SCHEMA,
   tema: 'oscuro',
+  tendencias: null,   // lo más buscado en Google Chile, cruzado con los casos
   radarTanda: 18,   // cuántos casos pinta el Radar; crece con «Ver más»
   filtros: { area: 'todas', calor: 'todos', confianza: 'todas', soloEspectaculos: true, ocultarVistos: false, soloGuardados: false, orden: 'puntaje', q: '' },
   calendario: [],      // { id, fecha, hora, titulo, estado, caso, notas, plataformas[] }

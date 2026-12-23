@@ -25,6 +25,8 @@ import { scoreItem, scoreCluster } from '../assets/js/analysis/score.js';
 import { clusterItems, confirmationNote } from '../assets/js/analysis/cluster.js';
 import { buildHistorias } from '../assets/js/analysis/sagas.js';
 import { comprimirCaso, mezclarArchivo, revivir, DIAS_ARCHIVO } from '../assets/js/analysis/archivo.js';
+import { parseTrends, FUENTE_TRENDS } from '../assets/js/ingest/tendencias.js';
+import { cruzarTendencias } from '../assets/js/analysis/tendencias.js';
 import { buildGraph } from '../assets/js/analysis/graph.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -243,6 +245,19 @@ async function main() {
   };
 
   if (!existsSync(DATA)) await mkdir(DATA, { recursive: true });
+  // Qué busca Chile ahora mismo, y cuáles de esas búsquedas no tienen
+  // todavía un caso en el Radar: eso es un hueco que ella puede llenar.
+  let tendencias = [];
+  try {
+    const { text: xml } = await fetchText(FUENTE_TRENDS, { timeout: 15000, ttl: 0 });
+    tendencias = cruzarTendencias(parseTrends(xml), clusters, items);
+    log(`tendencias: ${tendencias.length} búsquedas, ${tendencias.filter((t) => !t.casoId).length} sin caso`);
+  } catch (e) {
+    log(`tendencias: no se pudieron leer (${e.message})`);
+  }
+  await writeFile(resolve(DATA, 'tendencias.json'),
+    JSON.stringify({ generated: new Date().toISOString(), fuente: 'Google Trends Chile', busquedas: tendencias }), 'utf8');
+
   await writeFile(resolve(DATA, 'feed.json'), JSON.stringify(feed), 'utf8');
   await writeFile(resolve(DATA, 'red.json'), JSON.stringify(red), 'utf8');
   // Memoria entre corridas: sin ella, un tropiezo de red se lee igual que un

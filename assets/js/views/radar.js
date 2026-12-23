@@ -4,23 +4,13 @@
  * es una sola tarjeta que dice cuántos y cuán independientes son.
  */
 import { h, icon, mount, debounce, filtrosPlegables } from '../core/dom.js';
+import { AREAS, ESPECTACULO, CONTINGENTE, colorArea, etiquetaArea } from '../core/areas.js';
 import { state, set, itemPorId, relacionadosDe, esVisto, esFavorito, toggleFavorito } from '../core/store.js';
 import { relativeLabel } from '../analysis/dates.js';
 import { HEAT } from '../analysis/score.js';
 import { VERDICTS } from '../analysis/signals.js';
 import { repiteTitular } from '../analysis/text.js';
 
-const AREAS = {
-  todas:        'Todo',
-  famosos:      'Famosos y redes',
-  realities:    'Realities',
-  tv:           'TV y rating',
-  musica:       'Música',
-  judicial:     'Judicial',
-  actualidad:   'Actualidad',
-  internacional:'Internacional',
-};
-const ESPECTACULO = ['famosos', 'realities', 'tv', 'musica'];
 
 /** Aplica los filtros activos sobre los casos del feed. */
 /** Cómo se ordena el radar. */
@@ -42,7 +32,10 @@ export function casosFiltrados() {
     if (f.area !== 'todas' && c.area !== f.area) return false;
     // El filtro de espectáculos vale siempre, no solo en "Todo": antes el
     // chip decía "Todo 81" y "Actualidad 103", que no puede ser.
-    if (f.soloEspectaculos && !ESPECTACULO.includes(c.area)) return false;
+    // Antes esto era "Solo espectáculos" y dejaba fuera policial y ciudad:
+    // el río Mapocho y lo de Bellavista quedaban invisibles de fábrica,
+    // que es justo lo contrario de lo que sirve para hablar de actualidad.
+    if (f.soloEspectaculos && !CONTINGENTE.includes(c.area)) return false;
     if (f.calor !== 'todos' && c.heat !== f.calor) return false;
     if (f.confianza !== 'todas' && c.trustTop !== f.confianza) return false;
     if (f.ocultarVistos && esVisto(c.id)) return false;
@@ -75,7 +68,7 @@ function conteosPorArea() {
     out.todas = v.length;
     return out;
   };
-  // Dos cuentas: la que manda, y la de las áreas que "Solo espectáculos"
+  // Dos cuentas: la que manda, y la de las áreas que "Lo que se comenta"
   // apaga. Sin la segunda, esas áreas salían sin número y no se podía saber
   // si escondían algo o estaban vacías.
   const out = contar({});
@@ -131,7 +124,7 @@ function tarjeta(c, onAbrir) {
         h('span', { class: `tag tag-solid heat-${c.heat}` }, HEAT[c.heat].label),
         h('span', {}, relativeLabel(c.latest)),
         h('span', {}, '·'),
-        h('span', {}, AREAS[c.area] || c.area),
+        h('span', { class: 'case-area', style: { '--c': colorArea(c.area) } }, etiquetaArea(c.area)),
         c.size > 1 ? h('span', { style: { marginLeft: 'auto', color: 'var(--cyan)' } }, `${c.size} notas`) : null,
       ),
       // Saber que esto ya venía de antes cambia cómo se graba el video.
@@ -192,14 +185,16 @@ export function renderRadar(root, { onAbrir }) {
     }));
 
   const chipsArea = h('div', { class: 'chips' },
-    Object.entries(AREAS).map(([k, label]) => {
-      // Con "Solo espectáculos" puesto, actualidad e internacional no pueden
+    Object.entries(AREAS).map(([k, meta]) => {
+      const label = meta.label;
+      // Con "Lo que se comenta" puesto, política e internacional no pueden
       // dar resultados: se muestran apagadas en vez de con un número falso.
-      const apagada = f.soloEspectaculos && k !== 'todas' && !ESPECTACULO.includes(k);
+      const apagada = f.soloEspectaculos && k !== 'todas' && !CONTINGENTE.includes(k);
       return h('button', {
-        class: `chip${apagada ? ' chip-off' : ''}`, type: 'button',
+        class: `chip chip-area${apagada ? ' chip-off' : ''}`,
+        style: meta.color ? { '--c': meta.color } : null, type: 'button',
         'aria-pressed': String(f.area === k),
-        title: apagada ? 'Apaga “Solo espectáculos” para ver esta área' : null,
+        title: apagada ? 'Apaga “Lo que se comenta” para ver esta área' : null,
         onclick: () => setF(apagada ? { area: k, soloEspectaculos: false } : { area: k }),
       }, label, (() => {
         const n = apagada ? (cuenta._apagadas?.[k] || 0) : (cuenta[k] || 0);
@@ -243,9 +238,9 @@ export function renderRadar(root, { onAbrir }) {
       h('option', { value: v, selected: (f.orden || 'puntaje') === v }, o.label))),
     h('button', {
       class: 'chip', type: 'button', 'aria-pressed': String(f.soloEspectaculos),
-      title: 'Oculta actualidad general y deja solo farándula, realities, TV y música',
+      title: 'Deja farándula, realities, TV, música, policial, ciudad y judicial. Oculta política, economía e internacional.',
       onclick: () => setF({ soloEspectaculos: !f.soloEspectaculos }),
-    }, 'Solo espectáculos'),
+    }, 'Lo que se comenta'),
     h('button', {
       class: 'chip', type: 'button', 'aria-pressed': String(!!f.ocultarVistos),
       title: 'Esconde los casos que ya abriste',
@@ -285,7 +280,7 @@ export function renderRadar(root, { onAbrir }) {
           h('p', {}, f.soloGuardados
             ? 'Todavía no guardaste ningún caso. Toca la llama de una tarjeta para tenerlo a mano.'
             : f.soloEspectaculos
-              ? 'Puede que lo de último minuto sea actualidad general. Apaga “Solo espectáculos” para verlo todo.'
+              ? 'Puede que lo de último minuto sea política o economía. Apaga “Lo que se comenta” para verlo todo.'
               : 'Prueba a borrar la búsqueda o cambiar el área.'),
           h('button', { class: 'btn', type: 'button', onclick: () => setF({ area: 'todas', calor: 'todos', confianza: 'todas', q: '', soloEspectaculos: false, ocultarVistos: false, soloGuardados: false }) }, 'Quitar todos los filtros'));
 

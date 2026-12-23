@@ -757,7 +757,10 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
    HISTORIAS
    ═══════════════════════════════════════════════════════════════ */
 
-.hist-lista { display: grid; gap: var(--s-5); }
+/* minmax(0, 1fr) y no el 1fr implícito: el mínimo automático de un hijo de
+   rejilla es su tamaño min-content, así que la pista crecía hasta 982 px
+   dentro de un contenedor de 358 y la tarjeta se salía de la pantalla. */
+.hist-lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-5); }
 .hist { border-left: 3px solid var(--est-cerrada); }
 .hist.estado-viva      { border-left-color: var(--est-viva); }
 .hist.estado-enfriando { border-left-color: var(--est-enfriando); }
@@ -880,7 +883,10 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   .tl-item::before { left: 50px; }
   .red-controles { flex-direction: column; align-items: stretch; }
   .red-controles .campo { min-width: 0; }
-  .hist-head { flex-direction: column; align-items: flex-start; }
+  /* En fila, no en columna: el botón de copiar cabe al lado del estado y
+     así el titular sube una línea. En columna, además, la regla de más
+     abajo lo centraba todo. */
+  .hist-head { flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 8px; }
 }
 
 /* El campo de los filtros del mapa apila etiqueta sobre control. */
@@ -1346,14 +1352,37 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   .tp-barra .btn { min-height: 44px; }
   .solo-escritorio { display: none; }   /* no hay tecla Esc en un teléfono */
 
-  /* Las áreas, en una sola fila que se desliza, en vez de tres filas. */
-  .chips {
+  /* Las áreas, en una sola fila que se desliza, en vez de tres filas.
+     OJO con el alcance: esta regla iba a `.chips` a secas y alcanzaba
+     también a los chips del reparto dentro de cada historia. Al no poder
+     envolver, su ancho mínimo empujaba la tarjeta a 982 px en una pantalla
+     de 390. Solo valen las filas de filtros, que cuelgan de la vista. */
+  .view > .chips, .tl-controles > .chips {
     flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
     margin: 0 calc(-1 * var(--s-4)); padding: 2px var(--s-4) 10px;
     scroll-snap-type: x proximity;
   }
-  .chips::-webkit-scrollbar { display: none; }
-  .chips .chip { flex: 0 0 auto; min-height: 36px; scroll-snap-align: start; }
+  .view > .chips::-webkit-scrollbar, .tl-controles > .chips::-webkit-scrollbar { display: none; }
+  .view > .chips .chip, .tl-controles > .chips .chip { flex: 0 0 auto; min-height: 36px; scroll-snap-align: start; }
+  /* ── Historias en el teléfono ── */
+  .hist-tit { font-size: var(--fs-lg); line-height: 1.2; }
+  .hist .card, .hist { padding: var(--s-3); }
+  /* Cabecera: estado y datos a la izquierda, copiar a la derecha, en la
+     misma línea. Con nowrap a secas el div de la izquierda se encogía por
+     debajo de su contenido y la etiqueta VIVA se montaba sobre el texto. */
+  .hist-head > div:first-child {
+    min-width: 0; flex: 1 1 auto;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .hist-head > .btn { flex: 0 0 auto; min-height: 36px; padding: 6px 10px; }
+  .hist-meta { margin-left: 0; }
+  .hilo-cap { gap: 10px; }
+  .hist-pie { gap: 10px; }
+  .hist-pie .btn { width: 100%; min-height: 44px; justify-content: center; }
+
+  /* Los chips de dentro de una tarjeta sí envuelven: nada se sale. */
+  .hist-reparto { flex-wrap: wrap; }
+  .hist-reparto .chips { flex-wrap: wrap; overflow: visible; min-width: 0; }
 }
 
 /* En escritorio el botón de filtros no existe: los controles van sueltos. */
@@ -1369,3 +1398,70 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 }
 .ver-mas .btn { min-height: 44px; padding-inline: var(--s-6); }
 .ver-mas-n { color: var(--txt-3); font-size: var(--fs-xs); }
+
+/* ═══ Color por área ═══
+   Cada área tiene su color y se usa igual en el chip del filtro, en la
+   ficha del caso y en el mapa. Antes el color solo existía dentro del
+   mapa y en el resto no había forma de distinguir un área de otra. */
+.chip-area { position: relative; }
+.chip-area::before {
+  content: ''; width: 8px; height: 8px; border-radius: 50%;
+  background: var(--c, var(--txt-3)); display: inline-block;
+  margin-right: 7px; vertical-align: 1px; flex: none;
+}
+.chip-area.chip-off::before { opacity: .45; }
+
+.case-area { position: relative; padding-left: 13px; }
+.case-area::before {
+  content: ''; position: absolute; left: 0; top: 50%; translate: 0 -50%;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--txt-3));
+}
+
+/* Las áreas nuevas en el mapa, que antes no tenían color propio. */
+.red-p.a-policial { fill: var(--coral); }
+.red-p.a-ciudad   { fill: var(--amber); }
+.ley-punto.a-policial { background: var(--coral); }
+.ley-punto.a-ciudad   { background: var(--amber); }
+
+/* ═══ Tendencias ═══ */
+.tnd-sec { margin-bottom: var(--s-7); }
+.tnd-h { font-size: var(--fs-lg); margin-bottom: 4px; }
+.tnd-sub { color: var(--txt-2); font-size: var(--fs-sm); max-width: var(--readable); margin-bottom: var(--s-4); }
+.tnd-lista { display: flex; flex-direction: column; gap: 10px; }
+.tnd {
+  display: flex; gap: 14px; align-items: flex-start;
+  padding: 14px; background: var(--bg-1);
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+}
+.tnd-hueco { border-left: 3px solid var(--coral); }
+.tnd-vol {
+  flex: none; min-width: 64px; text-align: center;
+  font-size: var(--fs-lg); font-weight: var(--fw-bold); color: var(--txt-0);
+  font-variant-numeric: tabular-nums;
+}
+.tnd-vol small { display: block; font-size: var(--fs-2xs); font-weight: var(--fw-normal); color: var(--txt-3); }
+.tnd-cuerpo { min-width: 0; flex: 1; }
+.tnd-term { font-size: var(--fs-md); margin-bottom: 5px; text-transform: capitalize; }
+.tnd-area {
+  display: inline-block; padding: 2px 9px 2px 16px; position: relative;
+  border-radius: 99px; background: var(--bg-3); color: var(--txt-2);
+  font-size: var(--fs-2xs); font-weight: var(--fw-medium);
+}
+.tnd-area::before {
+  content: ''; position: absolute; left: 7px; top: 50%; translate: 0 -50%;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--c);
+}
+.tnd-sin { color: var(--coral); font-size: var(--fs-2xs); font-weight: var(--fw-medium); }
+.tnd-notas { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.tnd-notas li { font-size: var(--fs-xs); line-height: var(--lh-snug); }
+.tnd-notas small { color: var(--txt-3); }
+.tnd-nota { margin-top: var(--s-6); }
+.tnd-nota h3 { font-size: var(--fs-md); margin-bottom: 8px; }
+.tnd-nota p { color: var(--txt-2); font-size: var(--fs-sm); margin-bottom: 8px; max-width: var(--readable); }
+
+@media (max-width: 860px) {
+  .tnd { flex-direction: column; gap: 8px; padding: 12px; }
+  .tnd-vol { display: flex; align-items: baseline; gap: 6px; min-width: 0; text-align: left; font-size: var(--fs-md); }
+  .tnd-vol small { display: inline; }
+  .tnd .btn { width: 100%; min-height: 44px; }
+}

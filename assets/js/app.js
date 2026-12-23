@@ -12,6 +12,7 @@ import { renderFuentes } from './views/fuentes.js';
 import { renderHistorias } from './views/historias.js';
 import { renderMapa } from './views/mapa.js';
 import { renderLinea } from './views/linea.js';
+import { renderTendencias } from './views/tendencias.js';
 
 const BASE = new URL('.', location.href);
 const VISTAS = {
@@ -23,6 +24,7 @@ const VISTAS = {
   estudio:    { label: 'Estudio',    icon: 'studio',   titulo: 'Estudio',    sub: 'guion y teleprónter' },
   calendario: { label: 'Calendario', icon: 'calendar', titulo: 'Calendario', sub: 'plan de contenido' },
   fuentes:    { label: 'Fuentes',    icon: 'sources',  titulo: 'Fuentes',    sub: 'registro de medios' },
+  tendencias: { label: 'Tendencias', icon: 'search',   titulo: 'Tendencias', sub: 'qué busca Chile' },
 };
 
 /* ── carga de datos ───────────────────────────────────────── */
@@ -39,13 +41,14 @@ async function cargarJson(nombre, obligatorio = true) {
 async function cargarTodo() {
   set({ cargando: true, ultimoError: null }, { persist: false });
   try {
-    const [registry, feed, status, red] = await Promise.all([
+    const [registry, feed, status, red, tendencias] = await Promise.all([
       cargarJson('sources.json'),
       cargarJson('feed.json', false),
       cargarJson('status.json', false),
       cargarJson('red.json', false),
+      cargarJson('tendencias.json', false),
     ]);
-    set({ registry, feed, status, red, cargando: false }, { persist: false });
+    set({ registry, feed, status, red, tendencias, cargando: false }, { persist: false });
     if (!feed) toast('Todavía no hay datos recolectados. Pulsa “Actualizar ahora” o espera a que corra la Acción.', 'bad');
   } catch (e) {
     set({ cargando: false, ultimoError: e.message }, { persist: false });
@@ -144,7 +147,7 @@ function construirRail() {
 // horizontal que mostraba UNA sección y dejaba las otras siete fuera de
 // pantalla: parecía que la app tenía una sola pestaña.
 const TABS = ['radar', 'historias', 'estudio', 'calendario'];
-const EN_HOJA = ['mapa', 'linea', 'fuentes', 'caso'];
+const EN_HOJA = ['tendencias', 'mapa', 'linea', 'fuentes', 'caso'];
 
 function construirTabbar() {
   const tab = (id) => h('button', {
@@ -313,6 +316,7 @@ function pintar() {
     if (v === 'historias')  renderHistorias(raiz.historias);
     if (v === 'mapa')       renderMapa(raiz.mapa);
     if (v === 'linea')      renderLinea(raiz.linea, state.historiaActiva || null);
+    if (v === 'tendencias') renderTendencias(raiz.tendencias, opts);
   } catch (e) {
     console.error('[pintar]', e);
     mount(raiz[v], h('div', { class: 'empty' }, icon('alert'),
