@@ -21,7 +21,7 @@ import { loadEndpoint, dedupeItems, scrubChrome, cerrarEnFrase } from '../assets
 import { parseArticleHtml } from '../assets/js/ingest/parsers.js';
 import { stripHtml, clean, truncate } from '../assets/js/analysis/text.js';
 import { buildBrief, buildTimeline } from '../assets/js/analysis/extract.js';
-import { scoreItem, scoreCluster } from '../assets/js/analysis/score.js';
+import { scoreItem, scoreCluster, reetiquetarCalor } from '../assets/js/analysis/score.js';
 import { clusterItems, confirmationNote } from '../assets/js/analysis/cluster.js';
 import { buildHistorias } from '../assets/js/analysis/sagas.js';
 import { comprimirCaso, mezclarArchivo, revivir, DIAS_ARCHIVO } from '../assets/js/analysis/archivo.js';
@@ -182,6 +182,11 @@ async function main() {
       itemIds: c.items.map((i) => i.id),
     };
   }).sort((a, b) => b.score - a.score);
+
+  // El calor es relativo a la tanda entera, así que se pone al final. Lo
+  // guardado se vuelve a calcular al abrir la página, pero que el archivo
+  // tampoco mienta mientras tanto.
+  reetiquetarCalor(clusters, now);
 
   const heats = clusters.reduce((a, c) => ({ ...a, [c.heat]: (a[c.heat] || 0) + 1 }), {});
   log(`  ${clusters.length} casos agrupados.  ${Object.entries(heats).map(([k, v]) => `${k}:${v}`).join('  ')}`);

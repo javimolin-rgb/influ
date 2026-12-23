@@ -833,3 +833,48 @@ sabe clasificar, y se sumaron las dos áreas que faltaban:
 - **Deportes** — se buscaba y caía entero en actualidad, junto a una ley de
   presupuesto.
 - **Cine y series** — Eastwood y Marvel caían en famosos por descarte.
+
+## El calor de un caso
+
+Pedí revisar esto creyendo que el radar no tenía decaimiento por antigüedad.
+**Lo tenía**: `freshness()` en `score.js`, con vida media de 4 horas. Lo que
+estaba mal era otra cosa, y hace falta explicarla porque no es evidente.
+
+**Por qué recalcular el puntaje no arreglaba nada.** El decaimiento es
+exponencial, así que al pasar las horas multiplica a *todos* los casos por la
+misma constante. Recalculado ocho horas después, el orden del radar no se
+movía ni un puesto: los ocho primeros seguían siendo los ocho primeros, en el
+mismo orden. Lo único que cambiaba era el número.
+
+**El problema real estaba en la etiqueta.** «Ardiendo», «Caliente», «Tibio» y
+«Frío» se decidían comparando ese puntaje contra números fijos (95, 70, 40).
+Como el puntaje encoge solo, la etiqueta no medía qué tan grande era un caso:
+medía hace cuánto se había publicado. Sobre los datos reales:
+
+| | Ardiendo | Caliente | Tibio | Frío |
+| --- | --- | --- | --- | --- |
+| Antes, al recolectar | 1 | 3 | 11 | **173** |
+| Antes, 9 h después | 0 | 0 | 0 | **188** |
+| Ahora, al recolectar | 2 | 31 | 61 | 94 |
+| Ahora, 9 h después | 0 | 5 | 82 | 101 |
+| Ahora, a los 2 días | 0 | 0 | 0 | 188 |
+
+Entre esos 188 «fríos» estaba la denuncia contra Anglo American por el
+Mapocho, que era lo que más se movía ese día. Una tarjeta que dice «ya pasó,
+úsalo solo si tienes un ángulo propio» sobre la noticia del día no avisa de
+nada: enseña a no mirar la etiqueta.
+
+**Cómo se decide ahora.** El calor es relativo a la tanda que tienes delante
+—cuál es lo más fuerte de lo que hay— con dos frenos para que no mienta en un
+día muerto:
+
+- **Ardiendo**: entre el 5% de arriba, con dos o más medios independientes y
+  con la última nota de las últimas 6 horas.
+- **Caliente**: entre el 20% de arriba, y además reciente o con varios medios.
+- **Tibio**: en la mitad de arriba.
+- **Frío**: el resto, y **siempre** si la última nota tiene más de 18 horas,
+  por muy arriba que esté.
+
+**Se calcula al mirar, no al recolectar.** Si se guardara, una tarjeta
+seguiría diciendo «ardiendo» nueve horas después. Se recalcula al cargar la
+página y en cada cambio de vista; son 188 casos y no se nota.

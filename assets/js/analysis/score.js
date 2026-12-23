@@ -102,9 +102,73 @@ function heatLabel(score, indep, velocity) {
   return 'frio';
 }
 
+/* ── El calor, otra vez ───────────────────────────────────────
+   heatLabel compara el puntaje contra números fijos (95, 70, 40), y el
+   puntaje lleva dentro un decaimiento exponencial que encoge TODO por igual
+   cada cuatro horas. Dicho de otro modo: la etiqueta no medía qué tan
+   grande era un caso, medía hace cuánto se publicó.
+
+   Lo que salía de ahí, medido sobre datos reales: de 188 casos, 173 ya
+   nacían "frío" al recolectar, y ocho horas después lo eran los 188. Entre
+   ellos, la denuncia contra Anglo American por el Mapocho, que era
+   justamente lo que más se movía ese día. Una tarjeta que dice "ya pasó,
+   úsalo solo si tienes un ángulo propio" sobre la noticia del día no es un
+   aviso: es ruido que enseña a no mirar la etiqueta.
+
+   Recalcular el puntaje no arregla nada, y conviene saber por qué: como el
+   decaimiento multiplica todos los casos por la misma constante, el ORDEN
+   no cambia ni un puesto. Lo único que cambia es el número, y con él la
+   etiqueta, hacia "frío" para todos.
+
+   Así que el calor pasa a ser relativo a la tanda que tienes delante —cuál
+   es el más fuerte de lo que hay ahora— con dos frenos para que no mienta
+   en un día muerto: "ardiendo" exige que varios medios independientes lo
+   tengan, y nada puede estar caliente si su nota más nueva es de ayer. */
+
+/** Horas desde las que un caso está frío, por mucho que encabece la tanda. */
+export const HORAS_FRIO = 18;
+/** Horas dentro de las que un caso se considera todavía en movimiento. */
+export const HORAS_VIVO = 6;
+
+const horasDesde = (iso, now) => {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? Infinity : (now - t) / 36e5;
+};
+
+/**
+ * Reetiqueta el calor de una tanda de casos ya puntuados.
+ *
+ * Se llama al cargar y no al recolectar: si se guardara, una tarjeta
+ * seguiría diciendo "ardiendo" nueve horas después, cuando ya no lo está.
+ */
+export function reetiquetarCalor(clusters = [], now = Date.now()) {
+  if (!clusters.length) return clusters;
+
+  const orden = [...clusters].sort((a, z) => (z.score || 0) - (a.score || 0));
+  const puesto = new Map(orden.map((c, i) => [c, i / Math.max(1, orden.length - 1)]));
+
+  for (const c of clusters) {
+    const pos = puesto.get(c) ?? 1;
+    const h = horasDesde(c.latest || c.firstSeen, now);
+    const indep = c.independentGroups || 1;
+    const vivo = h <= HORAS_VIVO;
+
+    let calor;
+    if (h > HORAS_FRIO) calor = 'frio';                    // de ayer: frío y punto
+    else if (pos <= 0.05 && indep >= 2 && vivo) calor = 'ardiendo';
+    else if (pos <= 0.20 && (indep >= 2 || vivo)) calor = 'caliente';
+    else if (pos <= 0.50) calor = 'tibio';
+    else calor = 'frio';
+
+    c.heat = calor;
+    c.horas = Math.round(h * 10) / 10;
+  }
+  return clusters;
+}
+
 export const HEAT = {
-  ardiendo: { label: 'Ardiendo', hint: 'Varios medios independientes y subiendo rápido. Graba esto primero.' },
-  caliente: { label: 'Caliente', hint: 'Tema fuerte y reciente. Buen candidato.' },
-  tibio:    { label: 'Tibio',    hint: 'Sirve de relleno o para un segundo video del día.' },
-  frio:     { label: 'Frío',     hint: 'Ya pasó o tiene poco recorrido. Úsalo solo si tienes un ángulo propio.' },
+  ardiendo: { label: 'Ardiendo', hint: 'Lo más fuerte que tienes ahora, con varios medios independientes y de las últimas horas. Graba esto primero.' },
+  caliente: { label: 'Caliente', hint: 'Arriba en la tanda de hoy, y reciente o con varios medios detrás. Buen candidato.' },
+  tibio:    { label: 'Tibio',    hint: 'En la mitad de arriba de lo que tienes. Sirve de relleno o para un segundo video.' },
+  frio:     { label: 'Frío',     hint: 'Abajo en la tanda, o la última nota es de hace más de 18 horas. Úsalo solo si tienes un ángulo propio.' },
 };

@@ -14,6 +14,7 @@ import { renderMapa } from './views/mapa.js';
 import { renderLinea } from './views/linea.js';
 import { renderTendencias } from './views/tendencias.js';
 import { renderSube } from './views/sube.js';
+import { reetiquetarCalor } from './analysis/score.js';
 
 const BASE = new URL('.', location.href);
 const VISTAS = {
@@ -51,6 +52,9 @@ async function cargarTodo() {
       cargarJson('tendencias.json', false),
       cargarJson('contexto.json', false),
     ]);
+    // El calor se decide aquí y no en la recolección: guardado, una tarjeta
+    // seguiría diciendo "ardiendo" nueve horas después. Ver score.js.
+    if (feed?.clusters) reetiquetarCalor(feed.clusters);
     set({ registry, feed, status, red, tendencias, contexto, cargando: false }, { persist: false });
     if (!feed) toast('Todavía no hay datos recolectados. Pulsa “Actualizar ahora” o espera a que corra la Acción.', 'bad');
   } catch (e) {
@@ -275,6 +279,10 @@ const raiz = {};
 
 function pintar() {
   const v = state.vista;
+  // Cada vez que se dibuja, y no solo al cargar: con el refresco automático
+  // apagado y la página abierta toda la tarde, una tarjeta seguiría diciendo
+  // "caliente" a las seis horas. Son 188 casos, no cuesta nada.
+  if (state.feed?.clusters) reetiquetarCalor(state.feed.clusters);
   for (const [id, el] of Object.entries(raiz)) el.hidden = id !== v;
 
   for (const id of Object.keys(VISTAS)) {

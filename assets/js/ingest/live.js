@@ -13,7 +13,7 @@
 import { fetchText, pool } from './fetcher.js';
 import { loadEndpoint, dedupeItems } from './normalize.js';
 import { buildBrief, buildTimeline } from '../analysis/extract.js';
-import { scoreItem, scoreCluster } from '../analysis/score.js';
+import { scoreItem, scoreCluster, reetiquetarCalor } from '../analysis/score.js';
 import { clusterItems, confirmationNote } from '../analysis/cluster.js';
 
 /**
@@ -87,6 +87,9 @@ export async function refrescarEnVivo(registry, previo = null, onProgreso = () =
       itemIds: c.items.map((i) => i.id),
     };
   }).sort((a, b) => b.score - a.score);
+
+  // El calor es relativo a esta tanda, así que se pone cuando ya está entera.
+  reetiquetarCalor(clusters, now);
 
   return {
     schema: 2,
