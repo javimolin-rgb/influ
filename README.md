@@ -878,3 +878,44 @@ día muerto:
 **Se calcula al mirar, no al recolectar.** Si se guardara, una tarjeta
 seguiría diciendo «ardiendo» nueve horas después. Se recalcula al cargar la
 página y en cada cambio de vista; son 188 casos y no se nota.
+
+## La Acción de GitHub, y por qué el archivo no crecía
+
+El archivo guarda 21 días de casos, pero llevaba **dos**. La causa no era la
+que parecía.
+
+**Lo que creía:** que la Acción corre pocas veces. Es cierto —y está
+medido—: pidiendo `*/10` (unas 138 veces al día), GitHub entregó **5
+ejecuciones programadas en 23 horas**, un 3,6%. GitHub retrasa y descarta los
+cron frecuentes y no hay forma de obligarlo desde el repositorio.
+
+**Lo que pasaba de verdad:** la recolección escribe **seis** ficheros y la
+Acción guardaba **dos**. Los otros cuatro se regeneraban en cada ejecución
+para tirarse a la basura al terminar. Entre ellos `archivo.json`, que la
+recolección lee, le mezcla lo del día y reescribe: al no guardarse, cada
+ejecución partía otra vez del mismo archivo viejo. Con cinco pasadas al día
+el archivo habría crecido perfectamente; lo que fallaba era que se tiraba.
+
+Comprobado metiendo tres casos fechados a 5, 20 y 30 días y recolectando: los
+de 5 y 20 sobrevivieron, el de 30 se descartó por pasarse de la ventana, y el
+archivo pasó a decir «20 días de memoria». El mecanismo estaba bien desde el
+principio.
+
+**De paso, dos cosas más del mismo paso:**
+
+- El cron pasa a `7,27,47` — menos agresivo y en minuto impar, porque los
+  redondos son los primeros que GitHub descarta. Es una apuesta razonable,
+  **no una certeza**: si en unos días sigue entregando cinco, el problema es
+  de GitHub.
+- La publicación ya no hace `git pull --rebase`. Con dos ficheros colaba; con
+  seis, un conflicto era cuestión de tiempo, y un rebase conflictivo se queda
+  a medias: el siguiente reintento se encuentra un rebase en curso y los
+  cuatro se van en lo mismo, perdiendo la ejecución entera. Ahora los
+  ficheros generados se apartan, la rama se pone como está en el remoto y se
+  vuelven a dejar encima. Sin conflicto posible, porque entre dos versiones
+  de una salida generada la buena es siempre la recién calculada.
+  `sources.json`, que se edita a mano, no se toca.
+
+Y conviene recordar que **la página no depende de esto**: si los datos
+publicados pasan de 25 minutos, el navegador sale a buscar los medios él
+mismo. Esta Acción sostiene el archivo, no el último minuto.

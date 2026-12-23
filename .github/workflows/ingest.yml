@@ -1,14 +1,23 @@
 name: Radar — recolectar medios
 
-# Pedimos cada 10 minutos, pero MEDIDO en este repositorio GitHub solo la
-# corre cada 5 o 7 horas: retrasa y se salta los cron frecuentes, y no hay
-# forma de obligarlo desde aquí. Se deja en 10 minutos porque pedir más veces
-# da más oportunidades de que alguna entre, pero la página NO depende de esto:
-# si los datos publicados pasan de 25 minutos, el navegador sale a buscar los
-# medios él mismo. Esta Acción es la base tibia, no el último minuto.
+# MEDIDO en este repositorio: pidiendo '*/10' (unas 138 veces al día),
+# GitHub entregó 5 ejecuciones programadas en 23 horas. Un 3,6%. No hay forma
+# de obligarlo desde aquí: GitHub retrasa y descarta los cron frecuentes, y
+# los que caen en minuto redondo son los primeros en caer.
+#
+# Se pide cada 20 minutos y en minutos impares, por dos motivos: una cadencia
+# menos agresiva tiene menos papeletas de que la penalicen, y el minuto 7 está
+# menos congestionado que el 0. Es una apuesta razonable, NO una certeza: si
+# en unos días sigue entregando cinco, el problema es de GitHub y no de esta
+# línea.
+#
+# Y da igual más de lo que parece. La página no depende de esto: si los datos
+# publicados pasan de 25 minutos, el navegador sale a buscar los medios él
+# mismo. Lo que esta Acción sí sostiene es el archivo de 21 días, y para eso
+# cinco pasadas al día bastan de sobra.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '7,27,47 * * * *'
   workflow_dispatch:
     inputs:
       max_age:
@@ -47,16 +56,42 @@ jobs:
         run: |
           git config user.name  "radar-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/feed.json data/status.json
-          if git diff --staged --quiet; then
-            echo "Sin novedades: no se hace commit."
-            exit 0
-          fi
           N=$(node -e "const f=require('./data/feed.json');console.log(f.counts.items+' notas, '+f.counts.clusters+' casos')")
-          git commit -m "radar: $N · $(date -u '+%Y-%m-%d %H:%M UTC')"
-          # La rama puede haber avanzado mientras corría la recolección.
+
+          # La rama puede haber avanzado mientras corría la recolección, y
+          # antes esto se resolvía con 'git pull --rebase'. Con dos ficheros
+          # colaba; con seis, un conflicto es cuestión de tiempo, y un rebase
+          # conflictivo se queda a medias: el siguiente intento se encuentra
+          # un rebase en curso, falla igual, y los cuatro reintentos se van
+          # en lo mismo. La ejecución entera se pierde.
+          #
+          # Aquí no hay nada que fusionar. Estos seis ficheros son salida
+          # generada, no algo que dos personas editen a la vez: ante dos
+          # versiones, la buena es siempre la recién calculada. Así que se
+          # apartan, se pone la rama como está en el remoto y se vuelven a
+          # dejar encima. Sin rebase y sin conflicto posible.
+          mkdir -p "$RUNNER_TEMP/gen" && cp data/*.json "$RUNNER_TEMP/gen/"
           for i in 1 2 3 4; do
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            git fetch origin "${GITHUB_REF_NAME}"
+            git reset --hard "origin/${GITHUB_REF_NAME}"
+            cp "$RUNNER_TEMP"/gen/feed.json "$RUNNER_TEMP"/gen/status.json \
+               "$RUNNER_TEMP"/gen/archivo.json "$RUNNER_TEMP"/gen/red.json \
+               "$RUNNER_TEMP"/gen/tendencias.json "$RUNNER_TEMP"/gen/contexto.json data/
+            # SEIS ficheros, no dos. Antes se guardaban solo feed.json y
+            # status.json, y los otros cuatro se regeneraban en cada
+            # ejecución para tirarse a la basura al terminar. El que más
+            # dolía es archivo.json: la recolección lo lee, le mezcla lo del
+            # día y lo reescribe, así que al no guardarse cada ejecución
+            # partía del mismo archivo viejo. De ahí que la ventana de 21
+            # días llevara dos días acumulados.
+            # sources.json no entra: es el registro de medios, va a mano.
+            git add data/feed.json data/status.json data/archivo.json \
+                    data/red.json data/tendencias.json data/contexto.json
+            if git diff --staged --quiet; then
+              echo "Sin novedades frente al remoto: no se hace commit."; exit 0
+            fi
+            git commit -m "radar: $N · $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
             echo "Reintento $i…"; sleep $((i * 5))
           done
           echo "No se pudo publicar tras 4 intentos."; exit 1
