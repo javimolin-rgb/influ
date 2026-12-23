@@ -3,7 +3,7 @@
  * Una tarjeta por CASO (no por nota): si cinco medios cuentan lo mismo,
  * es una sola tarjeta que dice cuántos y cuán independientes son.
  */
-import { h, icon, mount, debounce } from '../core/dom.js';
+import { h, icon, mount, debounce, filtrosPlegables } from '../core/dom.js';
 import { state, set, itemPorId, relacionadosDe, esVisto, esFavorito, toggleFavorito } from '../core/store.js';
 import { relativeLabel } from '../analysis/dates.js';
 import { HEAT } from '../analysis/score.js';
@@ -160,13 +160,28 @@ function tarjeta(c, onAbrir) {
   );
 }
 
+/** Cuántos filtros se apartan de su valor por defecto. */
+function filtrosActivos(f) {
+  let n = 0;
+  if (f.q) n++;
+  if (f.calor !== 'todos') n++;
+  if (f.confianza !== 'todas') n++;
+  if (f.orden !== 'puntaje') n++;
+  if (!f.soloEspectaculos) n++;   // el valor de fábrica es true
+  if (f.ocultarVistos) n++;
+  if (f.soloGuardados) n++;
+  return n;
+}
+
 export function renderRadar(root, { onAbrir }) {
   const feed = state.feed;
   const cuenta = conteosPorArea();
   const casos = casosFiltrados();
   const f = state.filtros;
 
-  const setF = (patch) => set({ filtros: { ...state.filtros, ...patch } });
+  // Al tocar un filtro se vuelve a la primera tanda: si no, cambiabas de área
+  // y seguías con 90 tarjetas pintadas de la búsqueda anterior.
+  const setF = (patch) => set({ filtros: { ...state.filtros, ...patch }, radarTanda: 18 });
 
   const buscador = h('div', { class: 'field', style: { minWidth: '220px', flex: '1', maxWidth: '360px' } },
     icon('search', 'ico ico-sm'),
@@ -243,10 +258,27 @@ export function renderRadar(root, { onAbrir }) {
     }, icon('flame', 'ico ico-sm'), 'Guardados'),
   );
 
+  // Se pintan por tandas. Con 183 casos la página medía 50.000 px de alto en
+  // un teléfono: medio centenar de metros de scroll, y el navegador cargando
+  // 183 imágenes de golpe. La tanda es la misma en escritorio, donde además
+  // evita el tirón al abrir.
+  const porTanda = 18;
+  const visibles = casos.slice(0, state.radarTanda || porTanda);
+  const quedan = casos.length - visibles.length;
+
+  const verMas = quedan > 0
+    ? h('div', { class: 'ver-mas' },
+        h('button', {
+          class: 'btn', type: 'button',
+          onclick: () => set({ radarTanda: visibles.length + porTanda }, { persist: false }),
+        }, `Ver ${Math.min(quedan, porTanda)} casos más`),
+        h('span', { class: 'ver-mas-n' }, `${visibles.length} de ${casos.length}`))
+    : null;
+
   const cuerpo = !feed
     ? h('div', { class: 'radar-grid' }, Array.from({ length: 6 }, () => h('div', { class: 'skel', style: { height: '280px' } })))
     : casos.length
-      ? h('div', { class: 'radar-grid' }, casos.map((c) => tarjeta(c, onAbrir)).filter(Boolean))
+      ? h('div', {}, h('div', { class: 'radar-grid' }, visibles.map((c) => tarjeta(c, onAbrir)).filter(Boolean)), verMas)
       : h('div', { class: 'empty' },
           icon('radar'),
           h('h3', {}, 'Nada con esos filtros'),
@@ -262,7 +294,7 @@ export function renderRadar(root, { onAbrir }) {
       h('h1', {}, 'Radar'),
       h('p', {}, 'Cada tarjeta es un caso, no una nota. Si varios medios cuentan lo mismo, aparecen juntos y te dice cuántos grupos independientes son, siguiendo el criterio de tu guía.'),
     ),
-    toolbar,
+    filtrosPlegables(filtrosActivos(f), toolbar),
     chipsArea,
     aviso,
     h('div', { style: { height: '20px' } }),

@@ -80,6 +80,8 @@ const PATHS = {
   historia: 'M5 4h9l5 5v11H5zM14 4v5h5M8 13h7M8 17h5',
   zoomin:   'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3M11 8v6M8 11h6',
   zoomout:  'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3M8 11h6',
+  more:     'M5 12h.01M12 12h.01M19 12h.01',   // los tres puntos de «Más» en el teléfono
+  filtro:   'M3 5h18M7 12h10M11 19h2',
 };
 
 export function icon(name, cls = 'ico') {
@@ -160,4 +162,33 @@ export function esc(s = '') {
 
 export function debounce(fn, ms = 220) {
   let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
+
+/**
+ * Filtros plegables para el teléfono.
+ *
+ * En escritorio los controles caben en una fila y se muestran siempre. En el
+ * teléfono se apilan y se comían la primera pantalla entera: había que pasar
+ * por delante de un buscador, tres desplegables y ocho chips antes de ver un
+ * solo caso. Aquí se esconden detrás de un botón que además dice cuántos
+ * filtros hay puestos, para que nunca se te olvide uno encendido.
+ *
+ * @param {number} activos  cuántos filtros no están en su valor por defecto
+ * @param {Array}  hijos    los controles de siempre
+ */
+export function filtrosPlegables(activos, ...hijos) {
+  const cuerpo = h('div', { class: 'filtros-cuerpo' }, ...hijos);
+  const btn = h('button', {
+    class: 'filtros-toggle', type: 'button', 'aria-expanded': 'false',
+    onclick: () => {
+      const abierto = cuerpo.classList.toggle('abierto');
+      btn.setAttribute('aria-expanded', String(abierto));
+      btn.classList.toggle('abierto', abierto);
+    },
+  }, icon('filtro'), h('span', {}, 'Filtros'),
+     activos ? h('span', { class: 'filtros-n' }, String(activos)) : null,
+     h('span', { class: 'filtros-flecha' }, '⌄'));
+
+  return h('div', { class: 'filtros' }, btn, cuerpo);
 }

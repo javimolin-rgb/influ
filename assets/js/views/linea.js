@@ -13,6 +13,9 @@ const HEATS = ['ardiendo', 'caliente', 'tibio', 'frio'];
 let rango = 24;          // horas hacia atrás
 let soloHistorias = false;
 let area = 'todas';
+// Por tandas: con la ventana abierta la línea medía casi 30.000 px de alto.
+// Al tocar cualquier filtro se vuelve a la primera, abajo.
+let tanda = 25;
 
 const AREAS = {
   todas: 'Todo', famosos: 'Famosos y redes', realities: 'Realities',
@@ -53,6 +56,12 @@ export function renderLinea(root, historiaId = null) {
   }
   casos.sort((a, b) => new Date(b.latest) - new Date(a.latest));
 
+  // Dentro de una historia se muestran todos sus momentos: son pocos y
+  // cortarlos rompería el relato. El corte es solo para la línea general.
+  const total = casos.length;
+  if (!historia) casos = casos.slice(0, tanda);
+  const quedan = total - casos.length;
+
   const porDia = new Map();
   for (const c of casos) {
     const d = new Date(c.latest);
@@ -65,7 +74,16 @@ export function renderLinea(root, historiaId = null) {
     cabecera(historia),
     historia ? null : controles(() => renderLinea(root, historiaId), feed, enHistoria),
     casos.length
-      ? h('div', { class: 'tl-wrap' }, [...porDia.values()].map((dia) => bloqueDia(dia, items, enHistoria, historia)))
+      ? h('div', {},
+          h('div', { class: 'tl-wrap' }, [...porDia.values()].map((dia) => bloqueDia(dia, items, enHistoria, historia))),
+          quedan > 0
+            ? h('div', { class: 'ver-mas' },
+                h('button', {
+                  class: 'btn', type: 'button',
+                  onclick: () => { tanda += 25; renderLinea(root, historiaId); },
+                }, `Ver ${Math.min(quedan, 25)} casos más`),
+                h('span', { class: 'ver-mas-n' }, `${casos.length} de ${total}`))
+            : null)
       : h('div', { class: 'empty' },
           h('p', {}, 'Nada en esta ventana de tiempo.'),
           h('button', { class: 'btn', onclick: () => { rango = 168; soloHistorias = false; area = 'todas'; renderLinea(root, historiaId); } }, 'Soltar los filtros')));
@@ -91,7 +109,10 @@ function cabecera(historia) {
     h('p', { class: 'lead' }, 'Todo en orden de llegada, agrupado por hora. El punto de color dice qué tan caliente está cada caso, y la etiqueta morada marca los que son momento de una historia más larga.'));
 }
 
-function controles(redibujar, feed, enHistoria) {
+function controles(redibujarCrudo, feed, enHistoria) {
+  // Cualquier cambio de filtro vuelve a la primera tanda: si no, cambiabas
+  // de área y seguías con 100 casos pintados de la búsqueda anterior.
+  const redibujar = () => { tanda = 25; redibujarCrudo(); };
   const cuenta = (patch) => pasan(feed, enHistoria, { rango, area, soloHistorias, ...patch }).length;
 
   // Antes los rangos no decían nada y varios daban lo mismo: con un feed de

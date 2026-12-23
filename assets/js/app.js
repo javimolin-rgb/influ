@@ -137,6 +137,74 @@ function construirRail() {
   );
 }
 
+/* ── navegación de teléfono ───────────────────────────────── */
+
+// En el teléfono no caben ocho secciones en una barra. Cuatro fijas, las que
+// se usan al grabar, y el resto en una hoja. Antes había un carrusel
+// horizontal que mostraba UNA sección y dejaba las otras siete fuera de
+// pantalla: parecía que la app tenía una sola pestaña.
+const TABS = ['radar', 'historias', 'estudio', 'calendario'];
+const EN_HOJA = ['mapa', 'linea', 'fuentes', 'caso'];
+
+function construirTabbar() {
+  const tab = (id) => h('button', {
+    class: 'tab', type: 'button', id: `tab-${id}`,
+    onclick: () => { cerrarHoja(); irA(id); },
+  }, icon(VISTAS[id].icon), h('span', {}, VISTAS[id].label));
+
+  return h('nav', { class: 'tabbar', 'aria-label': 'Secciones' },
+    TABS.map(tab),
+    h('button', {
+      class: 'tab', type: 'button', id: 'tab-mas', 'aria-haspopup': 'true',
+      onclick: (e) => { e.stopPropagation(); alternarHoja(); },
+    }, icon('more'), h('span', {}, 'Más')));
+}
+
+function construirHoja() {
+  const fila = (id) => h('button', {
+    class: 'hoja-it', type: 'button', id: `hoja-${id}`,
+    onclick: () => { cerrarHoja(); irA(id); },
+  }, icon(VISTAS[id].icon), h('span', {}, VISTAS[id].titulo),
+     h('small', {}, VISTAS[id].sub));
+
+  return h('div', { class: 'hoja-capa', id: 'hoja-capa', hidden: true, onclick: cerrarHoja },
+    h('div', { class: 'hoja', onclick: (e) => e.stopPropagation() },
+      h('div', { class: 'hoja-asa' }),
+      EN_HOJA.map(fila),
+      h('div', { class: 'hoja-sep' }),
+      h('button', {
+        class: 'hoja-it', type: 'button',
+        onclick: () => {
+          const t = state.tema === 'claro' ? 'oscuro' : 'claro';
+          set({ tema: t });
+          document.documentElement.dataset.tema = t;
+          cerrarHoja();
+        },
+      }, icon(state.tema === 'claro' ? 'moon' : 'sun'),
+         h('span', {}, state.tema === 'claro' ? 'Tema oscuro' : 'Tema claro')),
+      h('a', {
+        class: 'hoja-it', href: 'https://github.com/javimolin-rgb/influ',
+        target: '_blank', rel: 'noopener noreferrer', onclick: cerrarHoja,
+      }, icon('link'), h('span', {}, 'Repositorio'))));
+}
+
+function alternarHoja() {
+  const c = document.getElementById('hoja-capa');
+  if (c) c.hidden ? abrirHoja() : cerrarHoja();
+}
+function abrirHoja() {
+  const c = document.getElementById('hoja-capa');
+  if (!c) return;
+  c.hidden = false;
+  requestAnimationFrame(() => c.classList.add('abierta'));
+}
+function cerrarHoja() {
+  const c = document.getElementById('hoja-capa');
+  if (!c || c.hidden) return;
+  c.classList.remove('abierta');
+  setTimeout(() => { c.hidden = true; }, 180);
+}
+
 let pulsoEl, subEl, tituloEl;
 
 function construirTopbar() {
@@ -204,9 +272,15 @@ function pintar() {
   for (const [id, el] of Object.entries(raiz)) el.hidden = id !== v;
 
   for (const id of Object.keys(VISTAS)) {
-    const btn = document.getElementById(`nav-${id}`);
-    if (btn) id === v ? btn.setAttribute('aria-current', 'page') : btn.removeAttribute('aria-current');
+    for (const pre of ['nav', 'tab', 'hoja']) {
+      const btn = document.getElementById(`${pre}-${id}`);
+      if (btn) id === v ? btn.setAttribute('aria-current', 'page') : btn.removeAttribute('aria-current');
+    }
   }
+  // «Más» se enciende cuando la sección abierta vive dentro de la hoja, para
+  // que la barra nunca diga que estás en otro sitio del que estás.
+  const btnMas = document.getElementById('tab-mas');
+  if (btnMas) EN_HOJA.includes(v) ? btnMas.setAttribute('aria-current', 'page') : btnMas.removeAttribute('aria-current');
 
   const meta = VISTAS[v];
   tituloEl.textContent = meta.titulo;
@@ -261,7 +335,7 @@ function iniciar() {
     raiz[id] = h('main', { class: 'view', id: `view-${id}`, hidden: true });
     main.appendChild(raiz[id]);
   }
-  app.append(construirRail(), main);
+  app.append(construirRail(), main, construirTabbar(), construirHoja());
   mount(document.getElementById('app') || document.body, app);
 
   leerHash();
@@ -312,6 +386,13 @@ function iniciar() {
       actualizarEnVivo();
     }
   }, 120000);
+
+  // En el teléfono la descripción de cada vista sale recortada a dos líneas;
+  // un toque la abre. Es texto útil, así que se esconde, no se borra.
+  document.addEventListener('click', (e) => {
+    const p = e.target.closest?.('.view-head p, .vista-head p');
+    if (p) p.classList.toggle('abierto');
+  });
 
   // Atajos
   document.addEventListener('keydown', (e) => {

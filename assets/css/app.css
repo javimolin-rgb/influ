@@ -1203,3 +1203,169 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
 }
 .lnk:hover { color: var(--txt-0); }
+
+/* ═══════════════════════════════════════════════════════════
+   TELÉFONO
+   El escritorio usa un riel lateral. En el teléfono eso se
+   convertía en un carrusel horizontal que mostraba una sola
+   sección: aquí hay una barra fija de cuatro, más una hoja.
+   ═══════════════════════════════════════════════════════════ */
+
+.tabbar, .hoja-capa { display: none; }
+
+@media (max-width: 860px) {
+  /* El riel lateral y su versión carrusel se retiran del todo. */
+  .rail { display: none !important; }
+
+  .tabbar {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: color-mix(in srgb, var(--bg-1) 94%, transparent);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+    /* El gesto de inicio del iPhone no debe tapar los botones. */
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .tab {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 3px; min-height: 52px; padding: 8px 2px 6px;
+    border: 0; background: none; cursor: pointer;
+    color: var(--txt-3); font: inherit; font-size: 10px; font-weight: var(--fw-medium);
+    letter-spacing: .01em; -webkit-tap-highlight-color: transparent;
+  }
+  .tab .ico { width: 21px; height: 21px; }
+  .tab[aria-current='page'] { color: var(--coral); }
+  .tab:active { background: var(--bg-2); }
+
+  /* Hoja de «Más» */
+  /* OJO: sin esto el display:block de abajo pisa el atributo hidden y la
+     capa invisible se queda encima de todo, tragándose cada toque. */
+  .hoja-capa[hidden] { display: none; }
+  .hoja-capa {
+    display: block; position: fixed; inset: 0; z-index: 70;
+    background: rgb(0 0 0 / .5); opacity: 0; transition: opacity var(--t-base);
+  }
+  .hoja-capa.abierta { opacity: 1; }
+  .hoja {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    background: var(--bg-1); border-top: 1px solid var(--line);
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding: 10px 10px calc(14px + env(safe-area-inset-bottom, 0));
+    transform: translateY(100%); transition: transform var(--t-base);
+    max-height: 80vh; overflow-y: auto;
+  }
+  .hoja-capa.abierta .hoja { transform: translateY(0); }
+  .hoja-asa {
+    width: 38px; height: 4px; border-radius: 99px; background: var(--line-hard);
+    margin: 2px auto 12px;
+  }
+  .hoja-it {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    padding: 13px 12px; border: 0; border-radius: var(--r-md); background: none;
+    color: var(--txt-0); font: inherit; font-size: var(--fs-md); text-align: left;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .hoja-it .ico { width: 20px; height: 20px; color: var(--txt-2); }
+  .hoja-it small { margin-left: auto; color: var(--txt-3); font-size: var(--fs-xs); }
+  .hoja-it:active { background: var(--bg-2); }
+  .hoja-it[aria-current='page'] { color: var(--coral); }
+  .hoja-it[aria-current='page'] .ico { color: var(--coral); }
+  .hoja-sep { height: 1px; background: var(--line); margin: 8px 12px; }
+
+  /* Hueco para la barra fija. */
+  .main { padding-bottom: calc(60px + env(safe-area-inset-bottom, 0)); }
+
+  /* ── Cabecera de vista ──
+     El título a tamaño de escritorio y un párrafo de cuatro líneas dejaban
+     el contenido fuera de la primera pantalla. */
+  .view-head, .vista-head { margin-bottom: var(--s-4); }
+  .view-head h1, .vista-head h1 { font-size: var(--fs-xl); }
+  .view-head p, .vista-head p {
+    font-size: var(--fs-sm); margin-top: 6px;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; cursor: pointer;
+  }
+  .view-head p.abierto, .vista-head p.abierto { -webkit-line-clamp: unset; }
+
+  /* ── Filtros plegados ── */
+  .filtros-toggle {
+    display: flex; align-items: center; gap: 8px; width: 100%;
+    min-height: 44px; padding: 10px 14px;
+    border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--bg-2); color: var(--txt-1);
+    font: inherit; font-size: var(--fs-sm); font-weight: var(--fw-medium);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .filtros-n {
+    min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px;
+    background: var(--coral); color: #fff; font-size: var(--fs-2xs);
+    font-weight: var(--fw-bold); display: grid; place-items: center;
+  }
+  .filtros-flecha { margin-left: auto; transition: transform var(--t-fast); }
+  .filtros-toggle.abierto .filtros-flecha { transform: rotate(180deg); }
+  .filtros-cuerpo { display: none; padding-top: 10px; }
+  .filtros-cuerpo.abierto { display: block; }
+  .filtros { margin-bottom: var(--s-3); }
+  /* Apilados y a lo ancho: en el teléfono dos controles por fila quedaban
+     cortados a media palabra. */
+  .filtros-cuerpo .toolbar { flex-direction: column; align-items: stretch; gap: 8px; }
+  .filtros-cuerpo .toolbar > * { width: 100%; max-width: none; min-height: 44px; }
+  .filtros-cuerpo .sel, .filtros-cuerpo .btn { min-height: 44px; }
+
+  /* ── Tarjetas más densas ──
+     A 494 px cabía 1,3 tarjetas por pantalla y revisar el día era un
+     maratón de scroll. No se quita nada: la imagen baja un poco y el
+     resumen se recorta a dos líneas, que completo sigue en la ficha. */
+  .case-media { aspect-ratio: 2 / 1; }
+  .case-body { padding: var(--s-3); gap: 6px; }
+  .case-title { font-size: var(--fs-md); line-height: var(--lh-snug); }
+  .case-central {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+  .case-foot { padding-top: 6px; }
+  /* El título de la vista ya está en la barra de arriba: repetirlo debajo
+     gastaba una franja de pantalla en decir dos veces lo mismo. */
+  .view-head h1, .vista-head h1 { display: none; }
+
+  /* ── El mapa en un teléfono ──
+     El grafo se dibuja a 1100 px y encogerlo a 340 dejaba los nombres a
+     unos 3 px: se veían las bolitas pero no se podía leer quién era quién.
+     Ahora el lienzo conserva un ancho legible y se arrastra de lado. */
+  .red-lienzo { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .red-lienzo > svg { min-width: 680px; }
+  .red-lienzo::-webkit-scrollbar { height: 0; }
+
+  /* ── Teleprónter ──
+     La barra translúcida dejaba ver el guion corriendo por detrás de los
+     botones justo mientras lee. En el teléfono va opaca. */
+  .tp-barra {
+    background: #000; gap: 8px; padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0));
+    border-top: 1px solid rgba(255,255,255,.12);
+  }
+  .tp-barra .btn { min-height: 44px; }
+  .solo-escritorio { display: none; }   /* no hay tecla Esc en un teléfono */
+
+  /* Las áreas, en una sola fila que se desliza, en vez de tres filas. */
+  .chips {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
+    margin: 0 calc(-1 * var(--s-4)); padding: 2px var(--s-4) 10px;
+    scroll-snap-type: x proximity;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chips .chip { flex: 0 0 auto; min-height: 36px; scroll-snap-align: start; }
+}
+
+/* En escritorio el botón de filtros no existe: los controles van sueltos. */
+@media (min-width: 861px) {
+  .filtros-toggle { display: none; }
+  .filtros-cuerpo { display: block; }
+}
+
+/* Radar por tandas: el botón que trae el siguiente grupo de casos. */
+.ver-mas {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: var(--s-6) 0 var(--s-4);
+}
+.ver-mas .btn { min-height: 44px; padding-inline: var(--s-6); }
+.ver-mas-n { color: var(--txt-3); font-size: var(--fs-xs); }

@@ -8,7 +8,7 @@
  * Se puede tocar un nombre para quedarse solo con su círculo cercano, y desde
  * ahí saltar a los casos donde sale.
  */
-import { h, s as svg, icon, mount, toast, $ } from '../core/dom.js';
+import { h, s as svg, icon, mount, toast, $, filtrosPlegables } from '../core/dom.js';
 import { state, set } from '../core/store.js';
 import { layout, vecinos, egoNet } from '../analysis/graph.js';
 import { VINCULOS, vinculo, frasearVinculo, ESTADOS } from '../analysis/relations.js';
@@ -133,7 +133,9 @@ export function renderMapa(root) {
 
   mount(root,
     cabecera(),
-    controles(g, () => renderMapa(root)),
+    // En el teléfono estos controles empujaban el grafo a 490 px: se abría
+    // el mapa y no se veía mapa. Plegados, el grafo entra en pantalla.
+    filtrosPlegables(filtrosMapaActivos(), controles(g, () => renderMapa(root))),
     h('div', { class: 'red-layout' },
       h('div', { class: 'red-lienzo card' }, lienzo, aviso, leyenda(filtrado)),
       panel(g, root)));
@@ -232,6 +234,16 @@ function cabecera() {
     h('p', { class: 'lead' },
       'Quién aparece con quién en las noticias de los últimos días. El color de la línea dice de qué se conocen. ',
       'Toca un nombre para ver solo su círculo cercano.'));
+}
+
+/** Cuántos controles del mapa se apartan de su valor de fábrica. */
+function filtrosMapaActivos() {
+  let n = 0;
+  if (vista.foco) n++;
+  if (vista.tipo !== 'todos') n++;
+  if (vista.estado !== 'todos') n++;
+  if (vista.minPeso !== 2) n++;
+  return n;
 }
 
 function controles(g, redibujar) {

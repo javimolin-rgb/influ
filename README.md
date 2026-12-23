@@ -259,6 +259,35 @@ partícula y esas personas faltaban del mapa por completo.
 - «Solo los que dicen algo» esconde los vínculos de «aparecen juntos», que son
   casi seis de cada diez.
 
+## En el teléfono
+
+Hay una versión de teléfono de verdad, no el escritorio estrechado. Lo que
+cambia por debajo de 860 px de ancho:
+
+**Barra inferior fija** con las cuatro secciones que usas al grabar —Radar,
+Historias, Estudio, Calendario— y un botón «Más» que abre una hoja con Mapa,
+Línea, Fuentes, Caso, el tema y el repositorio. Antes el riel lateral se
+convertía en un carrusel horizontal que mostraba UNA sección: parecía que la
+app tenía una sola pestaña, y estando en el Mapa la barra decía «Radar».
+
+**Filtros plegados** detrás de un botón que lleva un contador de cuántos
+tienes puestos. Antes ocupaban la pantalla entera: pasabas por un buscador,
+tres desplegables y ocho chips antes de ver un caso.
+
+**Por tandas.** El Radar pinta 18 casos y la Línea 25, con un botón para
+traer más. El Radar medía 50.000 px de alto en un teléfono —medio centenar
+de metros de scroll— y la Línea casi 30.000. Ahora son 8.500 y 4.500.
+
+**El grafo del mapa se arrastra de lado** en vez de encogerse: a 340 px de
+ancho los nombres quedaban en unos 3 px y no se leía quién era quién.
+
+El teleprónter ya funcionaba bien en vertical; solo se le puso fondo opaco a
+la barra de botones, porque el guion se veía correr por detrás justo
+mientras lees.
+
+No se perdió ninguna función: las ocho secciones, el tema y el repositorio
+siguen alcanzables.
+
 ## De dónde salen los datos (y cada cuánto)
 
 Hay dos caminos y conviene saber cuál te está sirviendo:

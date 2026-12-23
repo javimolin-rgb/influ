@@ -344,7 +344,8 @@ function teleprompter(bloques) {
     h('button', { class: 'btn', type: 'button',
       onclick: (e) => { espejo = !espejo; contenido.style.transform = trans(); e.target.classList.toggle('btn-primary', espejo); } }, 'Espejo'),
     info,
-    h('button', { class: 'btn btn-ghost tp-cerrar', type: 'button', onclick: cerrar }, 'Cerrar (Esc)'),
+    h('button', { class: 'btn btn-ghost tp-cerrar', type: 'button', onclick: cerrar },
+      'Cerrar', h('span', { class: 'solo-escritorio' }, ' (Esc)')),
   );
 
   const guia = h('div', { class: 'tp-guia' });
