@@ -13,6 +13,7 @@ import { renderHistorias } from './views/historias.js';
 import { renderMapa } from './views/mapa.js';
 import { renderLinea } from './views/linea.js';
 import { renderTendencias } from './views/tendencias.js';
+import { renderSube } from './views/sube.js';
 
 const BASE = new URL('.', location.href);
 const VISTAS = {
@@ -25,6 +26,7 @@ const VISTAS = {
   calendario: { label: 'Calendario', icon: 'calendar', titulo: 'Calendario', sub: 'plan de contenido' },
   fuentes:    { label: 'Fuentes',    icon: 'sources',  titulo: 'Fuentes',    sub: 'registro de medios' },
   tendencias: { label: 'Tendencias', icon: 'search',   titulo: 'Tendencias', sub: 'qué busca Chile' },
+  sube:       { label: 'Qué sube',   icon: 'pulse',    titulo: 'Qué sube',   sub: 'el pulso por área' },
 };
 
 /* ── carga de datos ───────────────────────────────────────── */
@@ -148,7 +150,7 @@ function construirRail() {
 // horizontal que mostraba UNA sección y dejaba las otras siete fuera de
 // pantalla: parecía que la app tenía una sola pestaña.
 const TABS = ['radar', 'historias', 'estudio', 'calendario'];
-const EN_HOJA = ['tendencias', 'mapa', 'linea', 'fuentes', 'caso'];
+const EN_HOJA = ['tendencias', 'sube', 'mapa', 'linea', 'fuentes', 'caso'];
 
 function construirTabbar() {
   const tab = (id) => h('button', {
@@ -306,6 +308,12 @@ function pintar() {
     onAbrirCaso: (id) => irA('caso', { casoId: id }),
     onVolver: () => irA('radar'),
     onIrEstudio: (id) => irA('estudio', { casoId: id }),
+    // Desde "Qué sube" al radar ya filtrado por esa área: ver que algo sube
+    // sin poder abrirlo deja la pregunta a medias.
+    onArea: (area) => {
+      set({ filtros: { ...state.filtros, area, soloEspectaculos: false } });
+      irA('radar');
+    },
   };
 
   try {
@@ -318,6 +326,7 @@ function pintar() {
     if (v === 'mapa')       renderMapa(raiz.mapa);
     if (v === 'linea')      renderLinea(raiz.linea, state.historiaActiva || null);
     if (v === 'tendencias') renderTendencias(raiz.tendencias, opts);
+    if (v === 'sube')       renderSube(raiz.sube, opts);
   } catch (e) {
     console.error('[pintar]', e);
     mount(raiz[v], h('div', { class: 'empty' }, icon('alert'),

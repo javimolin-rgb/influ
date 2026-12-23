@@ -250,19 +250,33 @@ export function guessArea(text = '', entities = {}, titulo = '') {
   const score = {
     judicial: /\b(querella|demanda judicial|fallo|sentencia|juicio|formaliz|imputad|audiencia|juzgado|abogad[oa]|multa de)/.test(t) ? 3 : 0,
     realities: (entities.programas || []).some((p) => p.tipo === 'reality') ? 3 : /\breality|particip|eliminad|placa|nominaci/.test(t) ? 2 : 0,
-    tv: /\brating|puntos|matinal|canal|programa|estelar|televisi|conductor|animador|panelista|despid/.test(t) ? 2 : 0,
+    tv: /\brating|puntos|matinal|canal|programa|estelar|televisi|conductor|animador|panelista|despid/.test(t) ? 2
+      // Una parrilla —"Meganoticias Prime - martes 22 de diciembre"— es TV,
+      // no farándula, y antes caía en el montón de lo no clasificado.
+      : /\b(prime|central|noticias)\s*[-–]\s*(lunes|martes|mi[ée]rcoles|jueves|viernes|s[áa]bado|domingo)/i.test(titulo) ? 3 : 0,
     musica: /\bcanci[óo]n|disco|[áa]lbum|concierto|gira|festival|cantante|banda|single|spotify/.test(t) ? 2 : 0,
     famosos: /\bpareja|relaci[óo]n|pololeo|separaci[óo]n|quiebre|romance|embarazo|matrimonio|instagram|tiktok|redes/.test(t) ? 2 : 0,
+    // Cine y series tenía mucho peso en lo que se busca y ninguna casilla:
+    // la muerte de Clint Eastwood y una cuarta Iron Man caían las dos en
+    // "famosos" por descarte.
+    cine: fuerte(/\b(pel[íi]cula|filme|largometraje|cineasta|director de cine|actor|actriz|Hollywood|hollywood|Oscar|[óo]scars?|Marvel|marvel|DC\b|Netflix|netflix|HBO|Disney|estreno|taquilla|secuela|precuela|temporada \d|serie de|miniserie|rodaje|guionista|festival de cine|Cannes|Sundance)\b/),
     internacional: /\bestados unidos|espa[ñn]a|argentina|m[ée]xico|colombia|hollywood|eeuu|brasil/.test(t) ? 2 : 0,
     // Lo policial movía tanta conversación como la farándula y se perdía
     // dentro de "actualidad": el caso de Bellavista entraba ahí.
     policial: fuerte(/\b(homicidio|asesinat|asesinad|crimen|cr[íi]menes|balea|dispar|apu[ñn]ala|secuestr|portonazo|encerron|turbazo|rob[oa]|asalt|narco|droga[dr]|sedante|escopolamina|burundanga|detenid|deten[ck]i[óo]n|PDI|carabiner[oa]s|fiscal[íi]a investiga|cuerpo sin vida|hallaron muerto|femicidio|violaci[óo]n|abuso sexual|desaparecid)/),
     // Y lo urbano y ambiental: el río Mapocho, el metro, la basura, el smog.
     ciudad: fuerte(/\b(r[íi]o mapocho|mapocho|contaminaci[óo]n|contaminad|derrame|aguas servidas|sanitaria|alcantarill|basura|vertedero|smog|preemergencia|emergencia ambiental|metro de santiago|transantiago|red movilidad|micros?\b|congesti[óo]n|socav[óo]n|incendi[oa]|aluvi[óo]n|corte de agua|apag[óo]n|sequ[íi]a|ola de calor)/),
+    // El deporte se buscaba harto y caía entero en "actualidad": un refuerzo
+    // de Colo Colo y la NBA quedaban junto a una ley de presupuesto. Los
+    // nombres de club van sin \b delante porque ya empiezan en letra.
+    deportes: fuerte(/\b(gol(es|azo)?|fútbol|futbol|futbolista|partido|clásico|Colo Colo|colo colo|universidad de chile|universidad cat[óo]lica|la roja|selecci[óo]n chilena|ANFP|anfp|primera divisi[óo]n|tabla de posiciones|libertadores|sudamericana|fichaje|refuerzo|plantel|hinchada|hinchas|entrenador|t[ée]cnico del|NBA|nba|basquetbol|b[áa]squetbol|tenista|ATP|atp|Garin|Jarry|mundial de|panamericanos|medalla)\b/),
     actualidad: /\bgobierno|ministr|elecci[óo]n|congreso|alcald|sismo|temporal|emergencia|crisis|presidente de la rep[úu]blica|econom[íi]a|inflaci[óo]n|sueldo m[íi]nimo/.test(t) ? 3 : 0,
   };
   const best = Object.entries(score).sort((a, b) => b[1] - a[1])[0];
-  return best && best[1] > 0 ? best[0] : 'famosos';
+  // Sin coincidencias va a "actualidad" y no a "famosos". El defecto
+  // anterior llenaba la farándula con todo lo que no encajaba: de 99 notas,
+  // 79 estaban ahí por descarte, y cualquier recuento por área mentía.
+  return best && best[1] > 0 ? best[0] : 'actualidad';
 }
 
 /** Línea de tiempo del caso a partir de las fechas detectadas. */

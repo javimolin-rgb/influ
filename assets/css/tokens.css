@@ -41,6 +41,7 @@
   --rose:      #fb7185;
   --indigo:    #818cf8;
   --orange:    #fb923c;
+  --sky:       #38bdf8;   /* Deportes: azul, lejos del cian y del índigo. */
 
   /* ── Semántica de la Guía ──────────────────────────────────
      Confianza y riesgo de rumor usan SIEMPRE estos colores,
@@ -76,6 +77,7 @@
   --v-violeta: var(--violet);       /* familia        */
   --v-cian:    var(--cyan);         /* trabajo        */
   --v-gris:    #64748b;             /* solo aparecen juntos */
+  --v-azul:    #60a5fa;             /* Internacional, en el tema oscuro */
 
   /* Estado de una historia */
   --est-viva:      var(--coral);
@@ -153,6 +155,7 @@
      saturación para leerse sobre blanco. */
   --v-coral: #dc2626; --v-ambar: #b45309; --v-verde: #15803d;
   --v-rosa: #db2777;  --v-violeta: #7c3aed; --v-cian: #0d9488; --v-gris: #64748b;
+  --v-azul: #2563eb;
   --est-viva: #dc2626; --est-enfriando: #b45309; --est-cerrada: #64748b;
   --sh-1: 0 1px 2px rgba(16,19,28,.06);
   --sh-2: 0 2px 8px rgba(16,19,28,.08);

@@ -786,3 +786,50 @@ organización —*Fiscalía*, *Tribunales*, *Seremi de Salud*— quedan fuera de
 este trato. Preguntarle a "Fiscalía" desde cuándo opera no significa nada, y
 además traía expedientes de la Fiscalía de Morelos y la de Oaxaca, porque la
 palabra se usa igual en media América Latina.
+
+## Qué área sube
+
+El radar distingue las áreas por color, pero no dice cuál está creciendo.
+Esa es la vista **Qué sube**, y mide tres cosas distintas que conviene no
+confundir:
+
+| Columna | De dónde sale | Qué significa |
+| --- | --- | --- |
+| **Ritmo** | hora de publicación de las notas | cuánto se está hablando de eso ahora |
+| **Búsquedas** | volumen de Google Trends | cuánto lo busca la gente |
+| **Casos** | tu propio radar | cuánto tienes tú |
+
+**El ritmo no se mide en bruto.** Comparando cada área consigo misma, a las
+tres de la mañana *todas* bajaban un 40%: no es que la noticia se enfriara,
+es que de madrugada los medios chilenos publican la mitad. Lo que se compara
+es el **trozo de la torta** que se lleva cada área, no cuántas notas hay. Con
+menos de seis notas entre las dos ventanas no se enseña porcentaje, sino
+«pocos datos»: con tres notas, un número con decimales es ruido disfrazado
+de dato.
+
+**El hueco** es la diferencia entre lo que se busca y lo que tienes. Junto a
+cada hueco va el término que lo empuja, porque Google Trends con `geo=CL`
+trae bastante tráfico que no es de acá y conviene que lo juzgues tú: si dice
+*Música (martin palermo)*, ya sabes que no es un hueco tuyo.
+
+**Lo que se aparta solo.** Las búsquedas cuyos titulares vienen en inglés
+—partidos de la NBA, códigos de promoción de casas de apuestas— no entran en
+el pulso de ningún área, pero se enseñan en su propia lista para que no
+parezca que se perdieron.
+
+Pulsando un área se abre el radar ya filtrado por ella.
+
+### Dos áreas nuevas, y un cajón que estaba mintiendo
+
+Al montar esto apareció que el clasificador, cuando no encontraba nada,
+devolvía **«famosos» por defecto**. De las 99 notas que había en esa área,
+**79 estaban ahí por descarte**: la muerte de Clint Eastwood, una cuarta
+entrega de Iron Man, la parrilla de Meganoticias. Cualquier recuento por área
+mentía, y el de esta vista habría mentido igual.
+
+Ahora el defecto es «actualidad», que es un nombre honesto para lo que no se
+sabe clasificar, y se sumaron las dos áreas que faltaban:
+
+- **Deportes** — se buscaba y caía entero en actualidad, junto a una ley de
+  presupuesto.
+- **Cine y series** — Eastwood y Marvel caían en famosos por descarte.

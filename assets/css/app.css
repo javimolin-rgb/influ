@@ -1521,3 +1521,100 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
 .tras-faceta.f-sanciones      { color: var(--coral);  background: color-mix(in srgb, var(--coral) 16%, transparent); }
 .tras-faceta.f-responsabilidad{ color: var(--amber);  background: color-mix(in srgb, var(--amber) 16%, transparent); }
 .tras-pie { flex-wrap: wrap; align-items: center; }
+
+/* ── Qué sube: el pulso por área ──────────────────────────────
+   Una tabla que se lee de un vistazo. En el teléfono deja de ser
+   tabla y cada área pasa a ser una tarjeta, porque cinco columnas
+   en 390 px no caben sin encoger la letra hasta lo ilegible. */
+.pls-corte { font-size: var(--fs-xs); color: var(--txt-3); white-space: nowrap; }
+
+.pls-resumen {
+  background: var(--bg-2); border: 1px solid var(--bd-1);
+  border-radius: var(--r-3); padding: var(--s-4) var(--s-5);
+  margin-bottom: var(--s-5);
+}
+.pls-resumen p { margin: 0 0 var(--s-2); font-size: var(--fs-md); line-height: 1.55; color: var(--txt-1); }
+.pls-resumen p:last-child { margin-bottom: 0; }
+.pls-resumen .pls-baja { color: var(--txt-2); }
+.pls-marca {
+  font-weight: var(--fw-semi); color: var(--c);
+  border-bottom: 2px solid var(--c); padding-bottom: 1px;
+}
+
+.pls-sec { margin-bottom: var(--s-6); }
+.pls-h { font-size: var(--fs-lg); margin: 0 0 var(--s-2); }
+.pls-sub { font-size: var(--fs-sm); color: var(--txt-2); margin: 0 0 var(--s-4); max-width: 68ch; line-height: 1.55; }
+
+.pls-tabla { display: grid; gap: 2px; }
+.pls-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.5rem 4.5rem 5.5rem 3.5rem;
+  gap: var(--s-3); align-items: center;
+  padding: var(--s-3) var(--s-4);
+  background: var(--bg-2); border: 1px solid var(--bd-1);
+  border-radius: var(--r-2); text-align: left;
+  color: var(--txt-1); font: inherit; width: 100%; cursor: pointer;
+}
+.pls-fila:hover { border-color: var(--c); background: var(--bg-3); }
+.pls-cab {
+  background: none; border: none; padding-bottom: 0; cursor: default;
+  font-size: var(--fs-xs); color: var(--txt-3);
+  text-transform: uppercase; letter-spacing: var(--track-wide);
+}
+.pls-cab:hover { background: none; border: none; }
+.pls-area { display: flex; align-items: center; gap: var(--s-3); font-weight: var(--fw-semi); min-width: 0; }
+.pls-punto { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: 0 0 auto; }
+.pls-num { text-align: right; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
+.pls-leve { color: var(--txt-3); }
+.pls-cambio { font-weight: var(--fw-semi); }
+.pls-arriba .pls-cambio { color: var(--cyan); }
+.pls-abajo  .pls-cambio { color: var(--coral); }
+.pls-cambio em { font-style: normal; font-size: var(--fs-xs); color: var(--txt-3); font-weight: var(--fw-norm); }
+.pls-hueco {
+  grid-column: 1 / -1; justify-self: start;
+  font-size: var(--fs-xs); font-weight: var(--fw-semi);
+  color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent);
+  padding: 1px 8px; border-radius: 99px;
+}
+
+.pls-fuera { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.pls-fuera li {
+  display: flex; justify-content: space-between; gap: var(--s-4);
+  padding: var(--s-2) var(--s-4); background: var(--bg-2);
+  border: 1px solid var(--bd-1); border-radius: var(--r-2);
+  font-size: var(--fs-sm); color: var(--txt-2);
+}
+.pls-fuera b { font-variant-numeric: tabular-nums; color: var(--txt-3); font-weight: var(--fw-semi); }
+
+.pls-nota {
+  display: flex; gap: var(--s-3); align-items: flex-start;
+  font-size: var(--fs-xs); color: var(--txt-3); line-height: 1.6;
+  max-width: 78ch; margin: 0;
+}
+.pls-nota svg { flex: 0 0 auto; margin-top: 2px; }
+
+@media (max-width: 860px) {
+  .pls-cab { display: none; }
+  .pls-fila {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--s-2);
+  }
+  .pls-area { grid-column: 1; }
+  .pls-cambio { grid-column: 2; font-size: var(--fs-md); }
+  /* Las tres cifras de apoyo pasan a una sola línea con su nombre
+     delante, que sin cabecera no se sabría qué es cada número. */
+  .pls-fila > .pls-leve, .pls-fila > .pls-num:nth-child(4) {
+    grid-column: 1 / -1; text-align: left; color: var(--txt-3);
+    font-size: var(--fs-xs);
+  }
+  .pls-fila > .pls-num:nth-child(3)::before { content: 'notas '; }
+  .pls-fila > .pls-num:nth-child(4)::before { content: 'búsquedas '; }
+  .pls-fila > .pls-num:nth-child(5)::before { content: 'casos '; }
+  .pls-fila > .pls-num:nth-child(3),
+  .pls-fila > .pls-num:nth-child(4),
+  .pls-fila > .pls-num:nth-child(5) { display: inline; }
+}
+.pls-terminos {
+  grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--txt-3);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
