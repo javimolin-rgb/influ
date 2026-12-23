@@ -1465,3 +1465,47 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   .tnd-vol small { display: inline; }
   .tnd .btn { width: 100%; min-height: 44px; }
 }
+
+/* ═══ De dónde viene esto: el trasfondo con años ═══ */
+.tras { border-left: 3px solid var(--violet); }
+.tras-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--s-3); }
+.tras-head h3 { font-size: var(--fs-lg); }
+.tras-arco {
+  font-family: var(--mono); font-size: var(--fs-xs); color: var(--violet);
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.tras-sub { color: var(--txt-2); font-size: var(--fs-sm); margin: 6px 0 var(--s-4); max-width: var(--readable); }
+.tras-lista { list-style: none; margin: 0 0 var(--s-4); padding: 0 0 0 var(--s-4); position: relative; }
+.tras-lista::before {
+  content: ''; position: absolute; left: 3px; top: 6px; bottom: 6px;
+  width: 2px; background: var(--line); border-radius: 2px;
+}
+.tras-it { position: relative; padding: 0 0 var(--s-4) 0; }
+.tras-it::before {
+  content: ''; position: absolute; left: calc(var(--s-4) * -1 + 1px); top: 7px;
+  width: 7px; height: 7px; border-radius: 50%; background: var(--violet);
+  box-shadow: 0 0 0 3px var(--bg-1);
+}
+.tras-it:last-child::before { background: var(--coral); }
+.tras-fecha {
+  display: block; font-family: var(--mono); font-size: var(--fs-2xs);
+  color: var(--txt-3); letter-spacing: var(--track-wide); text-transform: uppercase;
+}
+.tras-tit {
+  display: block; margin: 3px 0 2px; color: var(--txt-0);
+  font-size: var(--fs-sm); font-weight: var(--fw-semi); line-height: var(--lh-snug);
+  text-decoration: none;
+}
+.tras-tit:hover { color: var(--violet); text-decoration: underline; }
+.tras-pie { display: flex; gap: 8px; font-size: var(--fs-2xs); color: var(--txt-3); margin: 0; }
+.tras-cob { color: var(--amber); }
+.tras-otros { font-size: var(--fs-xs); color: var(--txt-2); margin: 0 0 var(--s-3); }
+.tras-otros b { color: var(--txt-1); font-weight: var(--fw-semi); }
+
+@media (max-width: 860px) {
+  .tras { padding: var(--s-3); }
+  .tras-head { flex-wrap: wrap; gap: 4px; }
+  .tras-lista { padding-left: var(--s-3); }
+  .tras-it::before { left: calc(var(--s-3) * -1 + 1px); }
+  .tras .btn { width: 100%; min-height: 44px; justify-content: center; }
+}

@@ -140,3 +140,14 @@ export function dayKey(d) {
   const dt = d instanceof Date ? d : new Date(d);
   return isNaN(dt) ? '' : iso(dt);
 }
+
+/**
+ * "14 feb 2022". Para líneas de tiempo largas, donde longDate ("lunes 14 de
+ * febrero de 2022") se come un renglón entero por hito y en el teléfono
+ * deja la fecha compitiendo con el titular.
+ */
+export function shortDate(d) {
+  const x = new Date(d);
+  if (Number.isNaN(+x)) return '';
+  return `${x.getDate()} ${MESES[x.getMonth()].slice(0, 3)} ${x.getFullYear()}`;
+}

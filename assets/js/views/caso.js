@@ -2,8 +2,8 @@
  * caso.js — el panel de un caso: la ficha para grabar y los códigos.
  */
 import { h, icon, mount, copy, download, toast } from '../core/dom.js';
-import { state, set, itemPorId, clusterPorId, relacionadosDe, fuentePorId, marcarVisto, addEvento } from '../core/store.js';
-import { relativeLabel, longDate, dayKey } from '../analysis/dates.js';
+import { state, set, itemPorId, clusterPorId, relacionadosDe, fuentePorId, marcarVisto, addEvento, expedientesDe } from '../core/store.js';
+import { relativeLabel, longDate, dayKey , shortDate } from '../analysis/dates.js';
 import { VERDICTS } from '../analysis/signals.js';
 import { HEAT } from '../analysis/score.js';
 import { CODES, GRUPOS, makeContext } from '../codes/registry.js';
@@ -24,7 +24,7 @@ export function renderCaso(root, { onVolver, onIrEstudio }) {
   const b = item.brief || {};
   const source = fuentePorId(item.sourceId) || { name: item.sourceName };
   const related = (relacionadosDe(cluster) || []).filter((r) => r.id !== item.id);
-  const ctx = makeContext({ item, cluster, source, related });
+  const ctx = makeContext({ item, cluster, source, related, expediente: expedientesDe(cluster, item)[0] || null });
   const ver = VERDICTS[b.verdict] || VERDICTS.neutro;
 
   /* ── cabecera ─────────────────────────────────────────── */
@@ -156,8 +156,12 @@ export function renderCaso(root, { onVolver, onIrEstudio }) {
         h('span', { class: 'pill' }, h('span', { class: 'k' }, 'rumor'), h('b', { class: `t-${source.rumorRisk}` }, source.rumorRisk)))) : null,
   );
 
+  const trasfondo = bloqueTrasfondo(expedientesDe(cluster, item));
+
   mount(root, hero, h('div', { class: 'caso-layout' },
-    h('div', {}, ficha, h('div', { style: { height: '28px' } }), botones, h('div', { style: { height: '20px' } }), salida),
+    h('div', {}, ficha,
+      trasfondo ? h('div', { style: { height: '28px' } }) : null, trasfondo,
+      h('div', { style: { height: '28px' } }), botones, h('div', { style: { height: '20px' } }), salida),
     aside));
   pintarSalida();
 }
@@ -243,4 +247,51 @@ function tiraHistoria(cluster) {
           h('span', { class: 'cap-pos' }, String(c.n)),
           h('span', { class: 'cap-tit' }, c.titulo),
           h('span', { class: 'cap-fecha' }, relativeLabel(c.cuando)))))) : null);
+}
+
+/**
+ * De dónde viene esto: la cobertura de años anteriores sobre las mismas
+ * personas o la misma empresa.
+ *
+ * Es el bloque que contesta lo que la nota de hoy nunca contesta. Que
+ * Parived desaloje un departamento no se entiende sin los audios de 2022
+ * ni la demanda de octubre; que una minera empiece a construir no se
+ * entiende sin el permiso que le dieron y el que le quitaron.
+ *
+ * Cada hito es un titular real con su fecha y su medio, enlazado. No hay
+ * ni una frase escrita por la plataforma: si lo cuentas en un video, lo
+ * puedes respaldar.
+ */
+function bloqueTrasfondo(expedientes) {
+  const exp = (expedientes || []).find((e) => e.hitos?.length >= 2);
+  if (!exp) return null;
+
+  const arco = exp.años.length > 1 ? `${exp.años[0]}–${exp.años[exp.años.length - 1]}` : String(exp.años[0]);
+  const otros = (expedientes || []).filter((e) => e !== exp && e.hitos?.length >= 2).slice(0, 3);
+
+  const hitos = h('ol', { class: 'tras-lista' }, exp.hitos.map((x) => h('li', { class: 'tras-it' },
+    h('time', { class: 'tras-fecha', datetime: x.fecha }, shortDate(x.fecha)),
+    h('a', { class: 'tras-tit', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.titulo),
+    h('p', { class: 'tras-pie' },
+      x.medio ? h('span', {}, x.medio) : null,
+      // Cuántos medios lo contaron dice si fue un momento de verdad o una
+      // nota suelta. Con uno solo no se enseña: no aporta nada.
+      x.cobertura > 1 ? h('span', { class: 'tras-cob' }, `${x.cobertura} medios`) : null))));
+
+  return h('section', { class: 'card tras' },
+    h('div', { class: 'tras-head' },
+      h('h3', {}, 'De dónde viene esto'),
+      h('span', { class: 'tras-arco' }, arco)),
+    h('p', { class: 'tras-sub' },
+      `${exp.hechos} momentos de ${exp.etiqueta} en ${exp.medios} medios. Cada línea es un titular real: ábrelo para citarlo.`),
+    hitos,
+    otros.length ? h('p', { class: 'tras-otros' },
+      'También hay expediente de ',
+      ...otros.flatMap((o, i) => [i ? ', ' : '', h('b', {}, o.etiqueta)]),
+      '.') : null,
+    h('button', {
+      class: 'btn btn-sm', type: 'button',
+      onclick: () => copy(exp.hitos.map((x) => `${longDate(x.fecha)} — ${x.titulo} (${x.medio || 's/m'})\n${x.url}`).join('\n\n'),
+        'Trasfondo copiado'),
+    }, icon('copy', 'ico ico-sm'), 'Copiar la línea de tiempo'));
 }

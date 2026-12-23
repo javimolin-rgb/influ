@@ -22,10 +22,10 @@ const bullets = (arr) => arr.map((t) => `- ${t}`).join('\n');
 const nz = (v, alt = '—') => (v == null || v === '' ? alt : v);
 
 /** Contexto que recibe cada código. */
-export function makeContext({ item, cluster = null, source = {}, related = [] }) {
+export function makeContext({ item, cluster = null, source = {}, related = [], expediente = null, historia = null }) {
   const b = item.brief || {};
   return {
-    item, cluster, source, related,
+    item, cluster, source, related, expediente, historia,
     brief: b,
     titulo: item.title,
     medio: item.sourceName,
@@ -278,6 +278,81 @@ export const CODES = [
     prompt: (c) => `/guion\n\nEscribe un guion de 40 segundos para TikTok e Instagram Reels sobre este caso, hablado en primera persona, español de Chile. Formato: marca de tiempo, qué digo, y entre corchetes qué se ve en pantalla. Bloques: gancho (0-3s), qué pasó, dos datos, la cita, cierre con pregunta. Marca con "⚠" cualquier frase que afirme algo no confirmado.\n\n${fuenteBlock(c)}\n\n${REGLAS}`,
   },
   {
+    id: 'contado', slash: '/contado', name: 'Guion contado', grupo: 'guion',
+    icon: 'script', color: 'ambar',
+    desc: 'Guion largo que cuenta la historia entera, con el trasfondo y sus fechas.',
+    /*
+     * El guion de 40 s sirve para una noticia suelta, pero no para contar
+     * una historia, y una historia es lo que la gente se queda a escuchar.
+     * Este dura unos dos minutos y tiene lo que al corto le falta: de dónde
+     * viene el asunto, quién es cada uno, y qué sigue sin saberse.
+     *
+     * "Más completo" no es "más largo": cada línea del trasfondo es un
+     * titular real con su fecha, sacado del expediente. Si no hay
+     * expediente, ese bloque no existe en vez de rellenarse con palabras.
+     */
+    build(c) {
+      const beats = [];
+      const seg = (label, texto, extra = {}) => {
+        const t = pulir(clean(texto || ''));
+        if (t) beats.push({ label, text: pulir(aSegundos(t, objetivoDe(label))), ...extra });
+      };
+
+      const hook = c.brief.hooks?.[0]?.text || `Esto es lo que pasó con ${c.quien || 'el caso'}.`;
+      seg('Gancho', hook);
+      seg('Lo que pasó hoy', simplify(c.idea));
+
+      // ── el trasfondo, que es lo que convierte una noticia en historia ──
+      const exp = c.expediente;
+      // Cuatro momentos como mucho: con más, el video deja de ser un video.
+      const momentos = repartir(exp?.hitos || [], 4);
+      if (momentos.length >= 2) {
+        // El año lo marca el primer momento que se va a CONTAR, no el primero
+        // del expediente: decía "esto viene de 2015" y luego empezaba en 2023.
+        const primero = new Date(momentos[0].fecha).getUTCFullYear();
+        const ultimo = new Date(momentos[momentos.length - 1].fecha).getUTCFullYear();
+        seg('De dónde viene', primero < ultimo
+          ? `Esto viene de ${primero}. Te lo ordeno.`
+          : 'Esto no empezó hoy. Te lo ordeno.');
+        for (const x of momentos) {
+          beats.push({
+            label: new Date(x.fecha).getUTCFullYear().toString(),
+            text: pulir(aSegundos(`${mesAño(x.fecha)}: ${simplify(x.titulo)}`, 11)),
+            pantalla: mesAño(x.fecha),
+          });
+        }
+      }
+
+      // ── quién es quién, que es lo que la gente pregunta en comentarios ──
+      const reparto = otras(c, 3);
+      if (reparto.length) {
+        seg('Quién es quién', `En esto aparecen ${lista(reparto)}.`);
+      }
+
+      c.puntos.slice(0, 3).forEach((p, i) => seg(`Dato ${i + 1}`, simplify(p)));
+
+      const hookPlano = fold(hook).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+      const cita = (c.citas || []).find((q) => {
+        const plano = fold(q.text).replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+        return plano && !hookPlano.includes(plano.slice(0, 48)) && !plano.includes(hookPlano.slice(0, 48));
+      });
+      if (cita) seg('La frase', `Y textual dijo: "${cita.text}".`);
+
+      const dudas = c.pendientes.map((p) => enVozAlta(p.label)).filter(Boolean).slice(0, 2);
+      if (dudas.length) seg('Lo que todavía no se sabe', dudas.join(' '));
+
+      seg('Cierre', `Todo esto lo leí en ${c.medio}${exp ? ' y en los medios que te fui nombrando' : ''}. ¿Tú qué opinas?`);
+
+      const total = beats.reduce((a, b) => a + speakSeconds(b.text), 0);
+      const conFecha = beats.filter((b) => /^\d{4}$/.test(b.label)).length;
+      return {
+        type: 'script', title: 'Guion contado', items: beats,
+        meta: `${total} s leídos · ${beats.length} bloques${conFecha ? ` · ${conFecha} momentos con fecha` : ' · sin trasfondo todavía'}`,
+      };
+    },
+    prompt: (c) => `/contado\n\nEscribe un guion de dos minutos para TikTok e Instagram, hablado en primera persona, español de Chile. No es un resumen: es una historia contada. Estructura: gancho, lo que pasó hoy, de dónde viene esto (usa las fechas del trasfondo, en orden), quién es quién, los datos, la cita textual, lo que todavía no se sabe, y cierre con pregunta. Cada afirmación tiene que poder respaldarse con las fuentes de abajo. Marca con "⚠" cualquier frase que afirme algo no confirmado.\n\n${fuenteBlock(c)}${trasfondoBlock(c)}\n\n${REGLAS}`,
+  },
+  {
     id: 'caption', slash: '/caption', name: 'Caption y hashtags', grupo: 'guion',
     icon: 'tag', color: 'cian',
     desc: 'Texto de publicación para Instagram y TikTok, con etiquetas.',
@@ -417,6 +492,12 @@ export const OBJETIVOS = {
   'Dato 2': 9,
   'La frase': 6,
   'Cierre': 6,
+  // El guion contado respira: los bloques son más largos a propósito.
+  'Lo que pasó hoy': 12,
+  'De dónde viene': 10,
+  'Quién es quién': 12,
+  'Dato 3': 9,
+  'Lo que todavía no se sabe': 9,
 };
 export const objetivoDe = (label) => OBJETIVOS[label] || 8;
 
@@ -447,4 +528,89 @@ function hashtagsFor(c) {
   const area = { famosos: '#famososchile', realities: '#realitychile', tv: '#tvchilena', musica: '#musicachilena', judicial: '#casojudicial', actualidad: '#actualidadchile', internacional: '#internacional' }[c.item.area];
   if (area) out.add(area);
   return [...out].slice(0, 12);
+}
+
+
+/** Reparte n elementos a lo largo de una lista, para no quedarse solo con el principio. */
+function repartir(lista, n) {
+  if (lista.length <= n) return lista;
+  const paso = (lista.length - 1) / (n - 1);
+  return Array.from({ length: n }, (_, i) => lista[Math.round(i * paso)]);
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio',
+  'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** "octubre de 2026". En un guion hablado, el día exacto sobra y estorba. */
+function mesAño(iso) {
+  const d = new Date(iso);
+  return `${MESES[d.getUTCMonth()]} de ${d.getUTCFullYear()}`;
+}
+
+/** "A, B y C", que es como se dice en voz alta. */
+function lista(xs) {
+  if (xs.length <= 1) return xs[0] || '';
+  return `${xs.slice(0, -1).join(', ')} y ${xs[xs.length - 1]}`;
+}
+
+/** El trasfondo, para que el modelo no invente las fechas. */
+function trasfondoBlock(c) {
+  const e = c.expediente;
+  if (!e?.hitos?.length) return '';
+  return `\n\nTRASFONDO (titulares reales, no los cambies de fecha):\n${
+    e.hitos.map((x) => `- ${x.fecha.slice(0, 10)} — ${x.titulo} (${x.medio || 's/m'})`).join('\n')}`;
+}
+
+
+/**
+ * Traduce un aviso del Radar a algo que se pueda decir en voz alta.
+ *
+ * Los pendientes están escritos para ella mientras prepara el video: "Usa
+ * 'habría', 'trascendió' o 'aseguran'" es una instrucción de redacción. El
+ * guion los leía tal cual, así que el bloque de cierre terminaba diciéndole
+ * a la cámara que usara la palabra "habría", que no significa nada para
+ * quien mira. Aquí cada aviso se convierte en la duda real que hay detrás.
+ *
+ * Lo que no está en la lista se descarta: antes que decir una frase rara,
+ * mejor que el bloque no exista.
+ */
+function enVozAlta(label = '') {
+  const l = fold(label);
+  if (l.includes('respuesta del aludido')) return 'Todavía no hay respuesta de la otra parte.';
+  if (l.includes('habria') || l.includes('trascendio')) return 'Ojo: esto está como versión, no como hecho confirmado.';
+  if (l.includes('rebota a otro medio')) return 'Por ahora lo sostiene un solo medio.';
+  if (l.includes('no comprobables') || l.includes('tuvo acceso')) return 'Las cifras no son oficiales.';
+  if (l.includes('imagen o audio')) return 'La prueba es una imagen o un audio, y eso se puede manipular.';
+  if (l.includes('fuente anonima') || l.includes('anonim')) return 'La fuente es anónima.';
+  return null;
+}
+
+
+/**
+ * Deja una frase lista para leer en voz alta.
+ *
+ * Los titulares y los extractos vienen con comillas a medio cerrar, porque
+ * al recortar una cita a los segundos que caben se queda la de abrir y se
+ * pierde la de cerrar. Leído está bien, pero en el teleprónter se ve una
+ * comilla suelta y una frase que empieza en minúscula a mitad de oración.
+ * También se arregla el "?." que sale de pegarle un punto a un titular que
+ * ya era pregunta.
+ */
+function pulir(t = '') {
+  let x = String(t).trim();
+  if (!x) return '';
+  // Comillas descompensadas: si hay un número impar, sobra una.
+  const rectas = (x.match(/"/g) || []).length;
+  if (rectas % 2) x = x.replace(/"/g, '');
+  for (const [abre, cierra] of [['“', '”'], ['«', '»']]) {
+    const a = (x.match(new RegExp(abre, 'g')) || []).length;
+    const c = (x.match(new RegExp(cierra, 'g')) || []).length;
+    if (a !== c) x = x.split(abre).join('').split(cierra).join('');
+  }
+  x = x.replace(/^[\s"“”«»,;:.\-–—]+/, '').trim();
+  if (!x) return '';
+  // Un punto detrás de otro signo no se lee: se queda el primero.
+  x = x.replace(/([?!…])\s*\.+$/, '$1').replace(/\.{2,}$/, '…');
+  if (!/[.?!…:]$/.test(x)) x += '.';
+  return x.charAt(0).toUpperCase() + x.slice(1);
 }

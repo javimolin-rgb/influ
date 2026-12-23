@@ -6,8 +6,8 @@
  * concreta momento a momento sin perder la referencia temporal.
  */
 import { h, icon, mount, copy } from '../core/dom.js';
-import { state } from '../core/store.js';
-import { relativeLabel, longDate } from '../analysis/dates.js';
+import { state, expedientesDe } from '../core/store.js';
+import { relativeLabel, longDate , shortDate } from '../analysis/dates.js';
 
 const HEATS = ['ardiendo', 'caliente', 'tibio', 'frio'];
 let rango = 24;          // horas hacia atrás
@@ -64,9 +64,15 @@ export function renderLinea(root, historiaId = null) {
     porDia.get(k).casos.push(c);
   }
 
+  // Dentro de una historia, antes de sus momentos va lo de años anteriores.
+  // La historia empieza cuando la plataforma la vio, que casi nunca es
+  // cuando el asunto empezó de verdad.
+  const antes = historia ? antesDeTodo(historia, casos, items) : null;
+
   mount(root,
     cabecera(historia),
     historia ? null : controles(() => renderLinea(root, historiaId), feed, enHistoria),
+    antes,
     casos.length
       ? h('div', {},
           h('div', { class: 'tl-wrap' }, [...porDia.values()].map((dia) => bloqueDia(dia, items, enHistoria, historia))),
@@ -193,4 +199,53 @@ function fila(c, items, enHistoria, historia) {
           ? h('span', { class: 'ok-pill' }, `${c.independentGroups} grupos independientes`)
           : h('span', { class: 'warn-pill' }, c.size > 1 ? `${c.size} medios, un solo grupo` : 'una sola fuente'),
         !historia && hist ? h('a', { class: 'hist-pill', href: `#/linea/${hist.id}` }, icon('historia'), `${hist.titulo} · momento ${hist.n}/${hist.total}`) : null)));
+}
+
+/**
+ * Lo que pasó antes de que la plataforma empezara a mirar.
+ *
+ * Una historia aquí dura lo que dura el archivo: tres semanas como mucho.
+ * El expediente del caso llega años más atrás, y sin eso la línea de tiempo
+ * de "Tonka Tomicic y Parived" arrancaría en diciembre, cuando lo que
+ * explica el desalojo son unos audios de 2022.
+ */
+function antesDeTodo(historia, casos, items) {
+  const primero = casos[casos.length - 1];
+  if (!primero) return null;
+  const exp = expedientesDe(primero, items.get(primero.leadId))[0];
+  if (!exp?.hitos?.length) return null;
+
+  // Solo lo anterior al primer momento que ya se ve abajo: repetir lo mismo
+  // en dos sitios de la misma pantalla confunde más de lo que ayuda.
+  const corte = Date.parse(primero.firstSeen || primero.latest);
+  const previos = exp.hitos.filter((x) => Date.parse(x.fecha) < corte);
+  if (previos.length < 2) return null;
+
+  let abierto = false;
+  const lista = h('ol', { class: 'tras-lista', hidden: true },
+    previos.map((x) => h('li', { class: 'tras-it' },
+      h('time', { class: 'tras-fecha', datetime: x.fecha }, shortDate(x.fecha)),
+      h('a', { class: 'tras-tit', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.titulo),
+      h('p', { class: 'tras-pie' },
+        x.medio ? h('span', {}, x.medio) : null,
+        x.cobertura > 1 ? h('span', { class: 'tras-cob' }, `${x.cobertura} medios`) : null))));
+
+  const años = [...new Set(previos.map((x) => new Date(x.fecha).getUTCFullYear()))];
+  const btn = h('button', {
+    class: 'btn btn-sm', type: 'button', 'aria-expanded': 'false',
+    onclick: () => {
+      abierto = !abierto;
+      lista.hidden = !abierto;
+      btn.setAttribute('aria-expanded', String(abierto));
+      btn.lastChild.textContent = abierto ? 'Ocultar' : `Ver los ${previos.length}`;
+    },
+  }, icon('clock', 'ico ico-sm'), h('span', {}, `Ver los ${previos.length}`));
+
+  return h('section', { class: 'card tras tras-antes' },
+    h('div', { class: 'tras-head' },
+      h('h3', {}, 'Antes de esto'),
+      h('span', { class: 'tras-arco' }, años.length > 1 ? `${años[0]}–${años[años.length - 1]}` : String(años[0]))),
+    h('p', { class: 'tras-sub' },
+      `${previos.length} momentos anteriores de ${exp.etiqueta}, de antes de que esta historia empezara a seguirse aquí.`),
+    btn, lista);
 }

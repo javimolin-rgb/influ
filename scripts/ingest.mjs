@@ -28,6 +28,8 @@ import { comprimirCaso, mezclarArchivo, revivir, DIAS_ARCHIVO } from '../assets/
 import { parseTrends, FUENTE_TRENDS } from '../assets/js/ingest/tendencias.js';
 import { cruzarTendencias } from '../assets/js/analysis/tendencias.js';
 import { buildGraph } from '../assets/js/analysis/graph.js';
+import { urlBusqueda, parseBusqueda } from '../assets/js/ingest/contexto.js';
+import { planExpedientes, armarExpediente } from '../assets/js/analysis/contexto.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = resolve(ROOT, 'data');
@@ -257,6 +259,38 @@ async function main() {
   }
   await writeFile(resolve(DATA, 'tendencias.json'),
     JSON.stringify({ generated: new Date().toISOString(), fuente: 'Google Trends Chile', busquedas: tendencias }), 'utf8');
+
+  /* ── el trasfondo de cada asunto ──────────────────────────────────
+     Dos consultas por expediente y no una: sin operador de fecha el
+     buscador premia lo reciente y devuelve solo los últimos tres meses,
+     que es justo lo que ya tenemos. La segunda, con "before:", es la que
+     abre los años. Medido con la minera Dominga: la primera consulta da
+     2026; la segunda, de 2015 a 2026, con la aprobación, el rechazo y el
+     inicio de obras. */
+  const corte = new Date(Date.now() - 60 * 864e5).toISOString().slice(0, 10);
+  const plan = planExpedientes({ clusters, items, historias });
+  const expedientes = [];
+  let fallos = 0;
+  for (let i = 0; i < plan.length; i += 4) {
+    const tanda = plan.slice(i, i + 4);
+    const hechos = await Promise.all(tanda.map(async (enc) => {
+      const notas = [];
+      for (const q of [enc.consulta, `${enc.consulta} before:${corte}`]) {
+        try {
+          const { text } = await fetchText(urlBusqueda(q), { timeout: 20000, ttl: 6 * 3600e3 });
+          notas.push(...parseBusqueda(text));
+        } catch { fallos++; }
+      }
+      // El mismo enlace sale en las dos consultas cuando cae justo en el corte.
+      const unicas = [...new Map(notas.map((n) => [n.url, n])).values()];
+      return armarExpediente({ ...enc, notas: unicas });
+    }));
+    expedientes.push(...hechos.filter(Boolean));
+  }
+  const conAños = expedientes.filter((e) => e.años.length > 1).length;
+  log(`contexto: ${expedientes.length} expedientes de ${plan.length} pedidos, ${conAños} con más de un año${fallos ? `, ${fallos} consultas fallidas` : ''}`);
+  await writeFile(resolve(DATA, 'contexto.json'),
+    JSON.stringify({ generated: new Date().toISOString(), expedientes }), 'utf8');
 
   await writeFile(resolve(DATA, 'feed.json'), JSON.stringify(feed), 'utf8');
   await writeFile(resolve(DATA, 'red.json'), JSON.stringify(red), 'utf8');

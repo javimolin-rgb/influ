@@ -41,14 +41,15 @@ async function cargarJson(nombre, obligatorio = true) {
 async function cargarTodo() {
   set({ cargando: true, ultimoError: null }, { persist: false });
   try {
-    const [registry, feed, status, red, tendencias] = await Promise.all([
+    const [registry, feed, status, red, tendencias, contexto] = await Promise.all([
       cargarJson('sources.json'),
       cargarJson('feed.json', false),
       cargarJson('status.json', false),
       cargarJson('red.json', false),
       cargarJson('tendencias.json', false),
+      cargarJson('contexto.json', false),
     ]);
-    set({ registry, feed, status, red, tendencias, cargando: false }, { persist: false });
+    set({ registry, feed, status, red, tendencias, contexto, cargando: false }, { persist: false });
     if (!feed) toast('Todavía no hay datos recolectados. Pulsa “Actualizar ahora” o espera a que corra la Acción.', 'bad');
   } catch (e) {
     set({ cargando: false, ultimoError: e.message }, { persist: false });

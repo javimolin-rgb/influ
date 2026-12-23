@@ -14,6 +14,7 @@ const DEFAULTS = {
   schema: SCHEMA,
   tema: 'oscuro',
   tendencias: null,   // lo más buscado en Google Chile, cruzado con los casos
+  contexto: null,     // el trasfondo de cada asunto: expedientes con años de cobertura
   radarTanda: 18,   // cuántos casos pinta el Radar; crece con «Ver más»
   filtros: { area: 'todas', calor: 'todos', confianza: 'todas', soloEspectaculos: true, ocultarVistos: false, soloGuardados: false, orden: 'puntaje', q: '' },
   calendario: [],      // { id, fecha, hora, titulo, estado, caso, notas, plataformas[] }
@@ -218,4 +219,44 @@ export function fuentePorId(id) { return state.registry?.sources.find((s) => s.i
 export function relacionadosDe(cluster) {
   if (!cluster) return [];
   return cluster.itemIds.map(itemPorId).filter(Boolean);
+}
+
+/**
+ * Los expedientes que explican de dónde viene un caso, del más pertinente al
+ * menos. Primero el de la relación, cuando el caso pertenece a una historia
+ * de dos personas: es el que de verdad contesta "¿y por qué están liados?".
+ * Después el del protagonista, y luego el de cualquier otro nombre del caso.
+ */
+export function expedientesDe(cluster, item = null) {
+  const todos = state.contexto?.expedientes;
+  if (!todos?.length || !cluster) return [];
+
+  const clave = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9ñ]+/g, '-').replace(/^-|-$/g, '');
+
+  const historia = state.red?.historias?.find((h) => h.tipo !== 'cobertura'
+    && (h.capitulos || []).some((c) => (c.clusterIds || [c.clusterId]).includes(cluster.id)));
+
+  const nombres = new Set();
+  const prot = item?.brief?.entities?.protagonist;
+  const nombreProt = typeof prot === 'string' ? prot : prot?.name;
+  if (nombreProt) nombres.add(clave(nombreProt));
+  for (const p of item?.brief?.entities?.people || []) nombres.add(clave(p.name));
+  for (const o of item?.brief?.entities?.instituciones || []) nombres.add(clave(o.name));
+
+  const puntuar = (e) => {
+    if (historia && e.historiaId === historia.id) return 3;
+    const suyo = e.clave.replace(/^ent:/, '');
+    if (nombreProt && suyo === clave(nombreProt)) return 2;
+    if (nombres.has(suyo)) return 1;
+    return 0;
+  };
+
+  return todos
+    .map((e) => ({ e, p: puntuar(e) }))
+    .filter((x) => x.p > 0)
+    // A igualdad, manda el expediente que abarca más años: es el que explica
+    // de dónde viene esto, que es justo lo que no trae la nota de hoy.
+    .sort((a, z) => (z.p - a.p) || ((z.e.años?.length || 0) - (a.e.años?.length || 0)))
+    .map((x) => x.e);
 }

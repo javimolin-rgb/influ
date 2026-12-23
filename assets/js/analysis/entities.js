@@ -147,8 +147,13 @@ const NUNCA_EN_NOMBRE = new Set([
 function arrancaEnSustantivo(nombre) {
   const primera = String(nombre).trim().split(/[ \u00a0]+/)[0] || '';
   if (NOMBRES_PILA.has(primera.toLowerCase())) return false;
+  // Sustantivos colectivos que encabezan frase y se leían como apellido:
+  // "Vecinos de San Joaquín" entraba al mapa como si fuera una persona.
+  if (COLECTIVOS.test(primera)) return true;
   return SUFIJO_ABSTRACTO.test(primera);
 }
+
+const COLECTIVOS = /^(vecinos?|habitantes?|pobladores?|residentes?|familiares?|allegados?|testigos?|usuarios?|clientes?|pasajeros?|hinchas?|seguidores?|trabajadores?|funcionarios?|dirigentes?|autoridades?|expertos?|especialistas?|cercanos?|amigos?|padres?|madres?|hijos?|apoderados?|estudiantes?|alumnos?|profesores?|comerciantes?|transportistas?|conductores?|manifestantes?|detenidos?|imputados?|v[íi]ctimas?)$/i;
 
 /* Topónimos chilenos frecuentes que vienen en dos palabras. */
 const LUGARES = /^(vi[ñn]a del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata|p[ée]rez caldera|farellones|el colorado|la parva|valle nevado|portillo|lo herrera|lo espejo|cajon del maipo|caj[óo]n del maipo)$/i;
@@ -327,13 +332,29 @@ function soltarPrefijoNominal(raw = '') {
 function soltarArranque(raw = '') {
   const parts = raw.split(/\s+/);
   if (parts.length < 2) return raw;
-  if (!ARRANQUES.test(parts[0])) return raw;
+  if (!ARRANQUES.test(parts[0]) && !FUNCION_INICIAL.test(parts[0])) return raw;
   // Se quita siempre. Si lo que queda es una sola palabra, el filtro de
   // longitud la descarta más abajo; conservar el original en su lugar creaba
   // nombres falsos: "Tanto Camila" acababa encadenado en "Tanto Camila
   // Andrade" y titulando una historia entera.
   return parts.slice(1).join(' ');
 }
+
+/**
+ * Palabras que en español abren oración pero nunca empiezan un nombre.
+ *
+ * Una cita empieza con mayúscula aunque la primera palabra sea un "si"
+ * condicional, y el extractor, que busca mayúsculas seguidas, leía
+ * `" Si Vasco tiene otra manera de trabajar..."` como una persona llamada
+ * "Si Vasco Moulian". De ahí salía el título de historia "Hugo Valencia y
+ * Si Vasco Moulian", que no significa nada.
+ *
+ * Deliberadamente NO están aquí los artículos (La, El, Los, Las): sí abren
+ * nombres propios de verdad, como La Legua o Los Andes, y quitarlos haría
+ * más daño que bien. Tampoco están las que son apellidos reales en español
+ * (Bueno, Claro, Mas), por el mismo motivo.
+ */
+const FUNCION_INICIAL = /^(si|y|e|o|u|pero|aunque|cuando|como|mientras|porque|pues|entonces|adem[áa]s|tambi[ée]n|luego|ya|no|s[íi]|tras|hoy|ayer|ma[ñn]ana|ahora|antes|despu[ée]s|siempre|nunca|solo|tan|tanto|qu[ée]|qui[ée]n|cu[áa]l|c[óo]mo|d[óo]nde|cu[áa]ndo|cu[áa]nto|este|esta|esto|ese|esa|eso|aquel|mi|tu|su|nuestro|hay|es|era|fue|son|eran|est[áa]|estaba|han|ha|hab[íi]a|desde|hasta|para|por|con|sin|sobre|entre|durante|nada|nadie|todo|todos|algo|alguien|igual|incluso|quiz[áa]s?|creo|s[ée]|dice|dijo|hablando|resulta|parece|vale)$/i;
 
 const ARRANQUES = /^(seg[úu]n|tanto|cuanto|felicidades|felicitaciones|felicito|felicitamos|bravo|gracias|saludos|besos|abrazos|vamos|viva|ojal[áa]|perd[óo]n|chao|hola|adi[óo]s|querid[oa]|estimad[oa]|amiga|amigo|reina|linda|lindo|grande|crack|bienvenid[oa]|feliz|felices|mir[áa]|mira|revisa|conoce|descubre|ent[ée]rate|ch[ée]quea|lee|vean|ojo|atenci[óo]n|urgente|video|fotos?|im[áa]genes)$/i;
 

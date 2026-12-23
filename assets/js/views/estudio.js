@@ -9,7 +9,7 @@
  * es la mitad del mensaje, porque casi nadie mira con sonido.
  */
 import { h, icon, mount, copy, download, toast, debounce } from '../core/dom.js';
-import { state, set, itemPorId, clusterPorId, fuentePorId, relacionadosDe, guardarGuion, leerGuion, guionPlano } from '../core/store.js';
+import { state, set, itemPorId, clusterPorId, fuentePorId, relacionadosDe, guardarGuion, leerGuion, guionPlano, expedientesDe } from '../core/store.js';
 import { speakSeconds, wordCount } from '../analysis/text.js';
 import { CODES, makeContext, objetivoDe } from '../codes/registry.js';
 import { VERDICTS } from '../analysis/signals.js';
@@ -40,7 +40,7 @@ export function renderEstudio(root, { onVolver }) {
   if (state.ultimoCaso !== activo) set({ ultimoCaso: activo });
   const source = fuentePorId(item.sourceId) || { name: item.sourceName };
   const related = (relacionadosDe(cluster) || []).filter((r) => r.id !== item.id);
-  const ctx = makeContext({ item, cluster, source, related });
+  const ctx = makeContext({ item, cluster, source, related, expediente: expedientesDe(cluster, item)[0] || null });
   const b = item.brief || {};
 
   // ── el guion, por bloques ────────────────────────────────────
@@ -139,8 +139,14 @@ export function renderEstudio(root, { onVolver }) {
       h('button', { class: 'btn', type: 'button', onclick: () => download(`guion-${id}.txt`, guionPlano(bloques, { conPantalla: true })) }, icon('download', 'ico ico-sm'), 'Descargar'),
       h('button', {
         class: 'btn btn-ghost', type: 'button',
-        onclick: () => { bloques = borrador(ctx); guardarGuion(id, bloques); pintar(); toast('Borrador regenerado'); },
-      }, icon('refresh', 'ico ico-sm'), 'Rehacer borrador'),
+        title: 'Un guion de unos 40 segundos: solo lo de hoy',
+        onclick: () => { bloques = borrador(ctx, 'guion'); guardarGuion(id, bloques); pintar(); toast('Guion corto listo'); },
+      }, icon('refresh', 'ico ico-sm'), 'Versión corta'),
+      (ctx.expediente?.hitos?.length || 0) >= 2 ? h('button', {
+        class: 'btn btn-ghost', type: 'button',
+        title: 'Unos dos minutos: con el trasfondo y sus fechas',
+        onclick: () => { bloques = borrador(ctx, 'contado'); guardarGuion(id, bloques); pintar(); toast('Guion contado listo'); },
+      }, icon('refresh', 'ico ico-sm'), 'Versión contada') : null,
       historiaDe(cluster) && h('button', {
         class: 'btn', type: 'button',
         onclick: () => { bloques = borradorHistoria(historiaDe(cluster), ctx); guardarGuion(id, bloques); pintar(); toast('Guion de la historia completa'); },
@@ -225,8 +231,18 @@ export function renderEstudio(root, { onVolver }) {
 }
 
 /** Primer borrador, armado con /guion: cada beat es un bloque. */
-function borrador(ctx) {
-  const out = CODES.find((c) => c.id === 'guion').build(ctx);
+/**
+ * El borrador de fábrica.
+ *
+ * Cuando hay trasfondo se abre con el guion contado y no con el de 40 s: un
+ * guion corto sirve para una noticia suelta, pero si la plataforma ya sabe
+ * de dónde viene el asunto, empezar por el resumen de hoy es desperdiciarlo.
+ * El corto sigue a un botón de distancia.
+ */
+function borrador(ctx, formato) {
+  const largoPosible = (ctx.expediente?.hitos?.length || 0) >= 2;
+  const id = formato || (largoPosible ? 'contado' : 'guion');
+  const out = CODES.find((c) => c.id === id).build(ctx);
   return out.items.map((b) => ({
     label: b.label,
     texto: b.text,

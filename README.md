@@ -691,3 +691,55 @@ realities, TV, música, policial, ciudad y judicial. Antes era "Solo
 espectáculos" y escondía lo del Mapocho y los casos policiales, que es justo
 lo contrario de lo que sirve para hablar de actualidad. Política, economía e
 internacional siguen a un toque de distancia.
+
+## De dónde viene cada historia (el trasfondo)
+
+La nota de hoy casi nunca explica por qué importa. Que Parived desaloje un
+departamento no se entiende sin los audios de 2022; que una minera empiece a
+construir no se entiende sin el permiso que le dieron y el que le quitaron.
+
+Por eso, en cada recolección se abre un **expediente** por protagonista
+recurrente y por pareja de una historia: una búsqueda en Google Noticias que
+devuelve la cobertura de años anteriores, no solo la de hoy. Aparece en la
+ficha del caso, bajo **"De dónde viene esto"**, y en la Línea, bajo
+**"Antes de esto"**.
+
+Cada hito es un titular real, con su fecha, su medio y cuántos medios lo
+cubrieron. No hay ni una frase escrita por la plataforma: si lo cuentas en un
+video, lo puedes respaldar.
+
+### Tres decisiones que importan
+
+**Dos consultas, no una.** Sin operador de fecha, el buscador premia lo
+reciente y devuelve los últimos tres meses, que es justo lo que ya tenemos.
+La segunda consulta lleva `before:` y es la que abre los años. Medido con la
+minera Dominga: la primera da 2026; la segunda, de 2015 a 2026, con la
+aprobación, el rechazo y el inicio de obras.
+
+**El tema, no solo el nombre.** Buscar `"SQM"` devuelve un año; buscar
+`SQM litio Chile` devuelve cuatro. Las palabras del tema salen de los
+titulares del propio caso.
+
+**Pertinencia antes que cantidad.** Buscar `"Tonka Tomicic" departamento
+parived` también devuelve "Así lució Tonka Tomicic a la espera del partido
+entre Chile y Brasil". La nombra, pero no es del tema, y colada en la línea
+de tiempo hacía que el guion dijera que la historia del desalojo empieza en
+una foto de fútbol de 2015. Un hito tiene que nombrar lo que buscaste **y**
+tocar el tema.
+
+## Dos guiones, no uno
+
+- **Versión corta** (`/guion`): unos 40 segundos, solo lo de hoy. Para una
+  noticia suelta.
+- **Versión contada** (`/contado`): unos dos minutos. Gancho, lo que pasó hoy,
+  de dónde viene (con cuatro momentos fechados del expediente), quién es
+  quién, los datos, la cita, lo que todavía no se sabe, y el cierre.
+
+Cuando hay trasfondo, el borrador se abre en la versión contada. La corta
+queda a un botón.
+
+"Más completo" no es "más largo": cada línea del trasfondo es un titular real
+con su fecha. Si no hay expediente, ese bloque no existe en vez de rellenarse
+con palabras. Y los avisos internos del Radar ("usa *habría*") ya no se leen
+en voz alta: se traducen a la duda real que hay detrás ("esto está como
+versión, no como hecho confirmado").
