@@ -1,8 +1,11 @@
 name: Radar — recolectar medios
 
-# Cada 10 minutos. GitHub no garantiza el minuto exacto en repos gratuitos:
-# cuando hay cola, una tanda puede atrasarse. Por eso la página además trae un
-# botón "Actualizar ahora" que consulta los medios en vivo desde el navegador.
+# Pedimos cada 10 minutos, pero MEDIDO en este repositorio GitHub solo la
+# corre cada 5 o 7 horas: retrasa y se salta los cron frecuentes, y no hay
+# forma de obligarlo desde aquí. Se deja en 10 minutos porque pedir más veces
+# da más oportunidades de que alguna entre, pero la página NO depende de esto:
+# si los datos publicados pasan de 25 minutos, el navegador sale a buscar los
+# medios él mismo. Esta Acción es la base tibia, no el último minuto.
 on:
   schedule:
     - cron: '*/10 * * * *'

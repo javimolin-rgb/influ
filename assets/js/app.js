@@ -270,10 +270,30 @@ function iniciar() {
   subscribe(() => pintar());
   pintar();
 
-  cargarTodo().then(pintar);
+  // Pedimos a GitHub una recolección cada 10 minutos, pero medido en el
+  // repositorio solo corre cada 5 o 7 horas: GitHub retrasa y se salta los
+  // cron frecuentes, y no hay forma de obligarlo. Así que la app no se fía
+  // del archivo publicado: si está viejo, sale a buscar los medios ella
+  // misma desde el navegador, que es lo que de verdad da el último minuto.
+  const FRESCURA_MIN = 25;
+  const ESPERA_ENTRE_VIVOS_MIN = 15;
+  let ultimoVivo = 0;
 
-  // Relee data/feed.json cada 2 minutos: la Acción publica cada 10,
-  // así que esto la alcanza poco después de cada tanda.
+  const minutosDesde = (iso) => {
+    const t = Date.parse(iso || '');
+    return Number.isFinite(t) ? (Date.now() - t) / 60000 : Infinity;
+  };
+  const datosViejos = () => minutosDesde(state.feed?.generated) > FRESCURA_MIN;
+
+  cargarTodo().then(() => {
+    pintar();
+    // Al abrir: si lo publicado ya no es "último minuto", se busca en vivo.
+    if (state.autoRefrescar && datosViejos() && state.registry) {
+      ultimoVivo = Date.now();
+      actualizarEnVivo();
+    }
+  });
+
   setInterval(async () => {
     if (!state.autoRefrescar || state.cargando || document.hidden) return;
     try {
@@ -281,8 +301,16 @@ function iniciar() {
       if (feed && feed.generated !== state.feed?.generated) {
         set({ feed }, { persist: false });
         toast(`Datos nuevos: ${feed.counts.clusters} casos`, 'ok');
+        return;
       }
     } catch { /* sin conexión: se reintenta en el próximo ciclo */ }
+
+    // El archivo no se movió. Si además está viejo, lo traemos nosotros,
+    // con un respiro entre intentos para no castigar a los medios.
+    if (datosViejos() && (Date.now() - ultimoVivo) / 60000 >= ESPERA_ENTRE_VIVOS_MIN) {
+      ultimoVivo = Date.now();
+      actualizarEnVivo();
+    }
   }, 120000);
 
   // Atajos

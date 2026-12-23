@@ -259,6 +259,26 @@ partícula y esas personas faltaban del mapa por completo.
 - «Solo los que dicen algo» esconde los vínculos de «aparecen juntos», que son
   casi seis de cada diez.
 
+## De dónde salen los datos (y cada cuánto)
+
+Hay dos caminos y conviene saber cuál te está sirviendo:
+
+**La Acción de GitHub** recolecta y deja los datos publicados en el repo. El
+cron pide cada 10 minutos, pero medido en este repositorio GitHub la corre
+cada 5 o 7 horas: retrasa y se salta los cron frecuentes en repos pequeños, y
+no se puede forzar. Todas las tandas que corren terminan bien; el problema es
+cuándo arrancan.
+
+**El navegador**, que es el que de verdad da el último minuto. Al abrir la
+página, si lo publicado tiene más de 25 minutos, sale a buscar los medios él
+mismo y rearma casos, historias y mapa sobre la marcha. Mientras la dejes
+abierta repite el intento cada 15 minutos. El botón «Actualizar ahora» hace
+lo mismo cuando tú quieras.
+
+O sea: la Acción es la base tibia para que la página nunca abra vacía, y el
+navegador es el que te pone al día. Si ves un caso que no estaba, es que
+acaba de traerlo en vivo.
+
 ## El radar y sus filtros
 
 La barra de arriba cuenta todos los casos; los chips, solo los que pasan el
