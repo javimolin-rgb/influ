@@ -5,6 +5,7 @@ import { h, icon, mount, copy, download, toast } from '../core/dom.js';
 import { state, set, itemPorId, clusterPorId, relacionadosDe, fuentePorId, marcarVisto, addEvento, expedientesDe } from '../core/store.js';
 import { relativeLabel, longDate, dayKey , shortDate } from '../analysis/dates.js';
 import { VERDICTS } from '../analysis/signals.js';
+import { FACETAS } from '../analysis/contexto.js';
 import { HEAT } from '../analysis/score.js';
 import { CODES, GRUPOS, makeContext } from '../codes/registry.js';
 import { renderCode, outToText } from '../codes/render.js';
@@ -273,6 +274,10 @@ function bloqueTrasfondo(expedientes) {
     h('time', { class: 'tras-fecha', datetime: x.fecha }, shortDate(x.fecha)),
     h('a', { class: 'tras-tit', href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.titulo),
     h('p', { class: 'tras-pie' },
+      // De qué hilo es: permisos, sanciones, quién respondió. En una
+      // empresa es la mitad de la información: un hito de 2021 cambia de
+      // sentido según sea el permiso que le dieron o la multa que le pusieron.
+      x.faceta ? h('span', { class: `tras-faceta f-${x.faceta}` }, etiquetaFaceta(x.faceta)) : null,
       x.medio ? h('span', {}, x.medio) : null,
       // Cuántos medios lo contaron dice si fue un momento de verdad o una
       // nota suelta. Con uno solo no se enseña: no aporta nada.
@@ -295,3 +300,5 @@ function bloqueTrasfondo(expedientes) {
         'Trasfondo copiado'),
     }, icon('copy', 'ico ico-sm'), 'Copiar la línea de tiempo'));
 }
+
+const etiquetaFaceta = (id) => FACETAS.find((f) => f.id === id)?.etiqueta || id;

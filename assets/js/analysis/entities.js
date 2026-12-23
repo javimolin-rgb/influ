@@ -56,18 +56,104 @@ export const PROGRAMAS = [
 export const MEDIOS = /^(bio\s?bio\s?chile|bio\s?bio|biobio|palabra de bio|la cuarta|p[áa]gina 7|pagina siete|meganoticias|mega|fm\s?dos|el filtrador|te cach[ée]|fotech|copuchando|maldita far[áa]ndula|fast check|mala espina|24 horas|t13|chv noticias|cnn chile|la tercera|emol|publimetro|the clinic|el mostrador|ada|adn radio|cooperativa|radio bio\s?bio)$/i;
 
 /** Instituciones que aparecen en notas judiciales. */
+/*
+ * `generica: true` marca a las que son un sustantivo común antes que una
+ * organización con nombre propio. A "Anglo American" tiene sentido
+ * preguntarle desde cuándo opera y quién la autorizó; a "Fiscalía" no, y
+ * preguntárselo traía expedientes con la Fiscalía de Morelos y la de
+ * Oaxaca, porque la palabra se usa igual en media América Latina.
+ */
 export const INSTITUCIONES = [
   { id: 'cntv', name: 'CNTV', rx: /\bCNTV\b|Consejo Nacional de Televisi[óo]n/i },
-  { id: 'fiscalia', name: 'Fiscalía', rx: /\bFiscal[íi]a\b|\bMinisterio P[úu]blico\b/i },
-  { id: 'corte', name: 'Tribunales', rx: /\bCorte (?:Suprema|de Apelaciones)\b|\b\d+[°º] Juzgado\b|\bTribunal\b/i },
+  { id: 'fiscalia', name: 'Fiscalía', rx: /\bFiscal[íi]a\b|\bMinisterio P[úu]blico\b/i, generica: true },
+  { id: 'corte', name: 'Tribunales', rx: /\bCorte (?:Suprema|de Apelaciones)\b|\b\d+[°º] Juzgado\b|\bTribunal\b/i, generica: true },
   { id: 'sernac', name: 'SERNAC', rx: /\bSERNAC\b/i },
   { id: 'pdi', name: 'PDI', rx: /\bPDI\b|Polic[íi]a de Investigaciones/i },
   { id: 'carabineros', name: 'Carabineros', rx: /\bCarabineros\b/i },
-  { id: 'seremi', name: 'Seremi de Salud', rx: /\bSeremi(?:a|[íi]a)? de Salud\b/i },
+  { id: 'seremi', name: 'Seremi de Salud', rx: /\bSeremi(?:a|[íi]a)? de Salud\b/i, generica: true },
   { id: 'contraloria', name: 'Contraloría', rx: /\bContralor[íi]a\b/i },
   { id: 'sma', name: 'Superintendencia del Medio Ambiente', rx: /\bSuperintendencia del Medio Ambiente\b|\bSMA\b/ },
   { id: 'inapi', name: 'Suseso', rx: /\bSuseso\b/i },
 ];
+
+/**
+ * Empresas que salen en las noticias chilenas con nombre propio.
+ *
+ * Las instituciones de arriba son organismos del Estado. Faltaban las
+ * empresas, y eso dejaba fuera justo las historias que más trasfondo
+ * necesitan: que Codelco derrame relave en el río Blanco o que Anglo
+ * American reciba cargos de la Superintendencia no se entiende sin saber
+ * desde cuándo operan ahí, quién les dio el permiso y cuántas veces las
+ * han sancionado antes.
+ *
+ * La lista es de las grandes y conocidas. Para el resto está el detector
+ * por forma del nombre, más abajo.
+ */
+export const EMPRESAS = [
+  { id: 'codelco', name: 'Codelco', rx: /\bCodelco\b/i, rubro: 'minera' },
+  { id: 'anglo', name: 'Anglo American', rx: /\bAnglo American\b/i, rubro: 'minera' },
+  { id: 'bhp', name: 'BHP', rx: /\bBHP\b|Minera Escondida/i, rubro: 'minera' },
+  { id: 'sqm', name: 'SQM', rx: /\bSQM\b|Soquimich/i, rubro: 'minera' },
+  { id: 'antofagasta', name: 'Antofagasta Minerals', rx: /Antofagasta Minerals|Los Pelambres/i, rubro: 'minera' },
+  { id: 'collahuasi', name: 'Collahuasi', rx: /\bCollahuasi\b/i, rubro: 'minera' },
+  { id: 'andesiron', name: 'Andes Iron', rx: /\bAndes Iron\b|\bDominga\b/i, rubro: 'minera' },
+  { id: 'albemarle', name: 'Albemarle', rx: /\bAlbemarle\b/i, rubro: 'minera' },
+  { id: 'aguasandinas', name: 'Aguas Andinas', rx: /\bAguas Andinas\b/i, rubro: 'sanitaria' },
+  { id: 'esval', name: 'Esval', rx: /\bEsval\b|\bEssbio\b/i, rubro: 'sanitaria' },
+  { id: 'enel', name: 'Enel', rx: /\bEnel\b/i, rubro: 'energía' },
+  { id: 'colbun', name: 'Colbún', rx: /\bColb[úu]n\b/i, rubro: 'energía' },
+  { id: 'copec', name: 'Copec', rx: /\bCopec\b/i, rubro: 'energía' },
+  { id: 'enap', name: 'ENAP', rx: /\bENAP\b/, rubro: 'energía' },
+  { id: 'metro', name: 'Metro de Santiago', rx: /Metro de Santiago/i, rubro: 'transporte' },
+  { id: 'latam', name: 'LATAM', rx: /\bLATAM Airlines\b/i, rubro: 'transporte' },
+  { id: 'falabella', name: 'Falabella', rx: /\bFalabella\b/i, rubro: 'retail' },
+  { id: 'cencosud', name: 'Cencosud', rx: /\bCencosud\b|\bJumbo\b|\bSanta Isabel\b/i, rubro: 'retail' },
+  { id: 'walmartcl', name: 'Walmart Chile', rx: /Walmart Chile|\bL[íi]der\b(?= supermercado)/i, rubro: 'retail' },
+  { id: 'bancochile', name: 'Banco de Chile', rx: /Banco de Chile\b/i, rubro: 'banca' },
+  { id: 'bancoestado', name: 'BancoEstado', rx: /\bBancoEstado\b|Banco Estado\b/i, rubro: 'banca' },
+  { id: 'santandercl', name: 'Santander', rx: /\bBanco Santander\b/i, rubro: 'banca' },
+  { id: 'entel', name: 'Entel', rx: /\bEntel\b/i, rubro: 'telecom' },
+  { id: 'movistar', name: 'Movistar', rx: /\bMovistar\b/i, rubro: 'telecom' },
+  { id: 'wom', name: 'WOM', rx: /\bWOM\b/, rubro: 'telecom' },
+];
+
+/**
+ * Empresas que no están en la lista, reconocidas por la forma del nombre.
+ *
+ * En Chile las empresas se nombran casi siempre igual: "Minera Tres
+ * Valles", "Aguas del Valle", "Grupo Patio", "Inmobiliaria Las Condes",
+ * "Constructora Salfa". El patrón pide la palabra que indica el rubro y
+ * después uno o dos nombres propios, porque "la minera" a secas no
+ * identifica a nadie.
+ */
+const FORMA_EMPRESA = /\b((?:Minera|Compa[ñn][íi]a Minera|Sociedad|Empresas?|Grupo|Constructora|Inmobiliaria|Forestal|Pesquera|Salmonera|Agr[íi]cola|Naviera|Aseguradora|Isapre|AFP|Banco|Aguas|Transportes|Comercial|Industrias?|Laboratorio)\s+(?:de\s+)?[A-ZÁÉÍÓÚÑ][\wáéíóúñ'’]+(?:\s+(?:de|del|la|las|los)?\s*[A-ZÁÉÍÓÚÑ][\wáéíóúñ'’]+)?)/g;
+
+/** Terminaciones societarias: "Andes Iron SpA", "Salfacorp S.A." */
+const SUFIJO_EMPRESA = /\b([A-ZÁÉÍÓÚÑ][\wáéíóúñ'’]+(?:\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ'’]+){0,2})\s+(?:S\.?A\.?|SpA|SPA|Ltda\.?|S\.?A\.?C\.?I\.?)\b/g;
+
+/* Lo que tiene forma de empresa pero no lo es. */
+const NO_EMPRESA = /^(empresa|empresas|grupo|sociedad|banco|aguas|minera|compa[ñn][íi]a)\s*$|^(?:Grupo|Empresas?)\s+(?:de|del)\s/i;
+
+export function extractEmpresas(text = '') {
+  const vistas = new Map();
+  const anotar = (nombre, rubro) => {
+    const limpio = clean(nombre).replace(/\s{2,}/g, ' ').trim();
+    if (!limpio || limpio.length < 5 || NO_EMPRESA.test(limpio)) return;
+    const k = fold(limpio);
+    const prev = vistas.get(k);
+    if (prev) { prev.count++; return; }
+    vistas.set(k, { name: limpio, type: 'empresa', rubro: rubro || null, count: 1 });
+  };
+
+  for (const e of EMPRESAS) {
+    const n = (text.match(new RegExp(e.rx.source, 'gi')) || []).length;
+    if (n) vistas.set(fold(e.name), { name: e.name, id: e.id, type: 'empresa', rubro: e.rubro, count: n });
+  }
+  for (const m of text.matchAll(FORMA_EMPRESA)) anotar(m[1]);
+  for (const m of text.matchAll(SUFIJO_EMPRESA)) anotar(m[1]);
+
+  return [...vistas.values()].sort((a, b) => b.count - a.count).slice(0, 8);
+}
 
 /* Palabras capitalizadas que NO son nombres de persona. */
 const NO_PERSONA = new Set([
@@ -153,7 +239,7 @@ function arrancaEnSustantivo(nombre) {
   return SUFIJO_ABSTRACTO.test(primera);
 }
 
-const COLECTIVOS = /^(vecinos?|habitantes?|pobladores?|residentes?|familiares?|allegados?|testigos?|usuarios?|clientes?|pasajeros?|hinchas?|seguidores?|trabajadores?|funcionarios?|dirigentes?|autoridades?|expertos?|especialistas?|cercanos?|amigos?|padres?|madres?|hijos?|apoderados?|estudiantes?|alumnos?|profesores?|comerciantes?|transportistas?|conductores?|manifestantes?|detenidos?|imputados?|v[íi]ctimas?)$/i;
+const COLECTIVOS = /^(premios?|galardones?|vecinos?|habitantes?|pobladores?|residentes?|familiares?|allegados?|testigos?|usuarios?|clientes?|pasajeros?|hinchas?|seguidores?|trabajadores?|funcionarios?|dirigentes?|autoridades?|expertos?|especialistas?|cercanos?|amigos?|padres?|madres?|hijos?|apoderados?|estudiantes?|alumnos?|profesores?|comerciantes?|transportistas?|conductores?|manifestantes?|detenidos?|imputados?|v[íi]ctimas?)$/i;
 
 /* Topónimos chilenos frecuentes que vienen en dos palabras. */
 const LUGARES = /^(vi[ñn]a del mar|puente alto|las condes|lo barnechea|la florida|san bernardo|puerto montt|punta arenas|los [áa]ngeles|la serena|villa alemana|quinta normal|estaci[óo]n central|san miguel|san joaqu[íi]n|la reina|[ñn]u[ñn]oa|providencia|maip[úu]|pudahuel|quilicura|renca|conchal[íi]|independencia|recoleta|cerro navia|lo prado|el bosque|la pintana|la granja|san ram[óa]n|pedro aguirre cerda|los bronces|el teniente|chuquicamata|p[ée]rez caldera|farellones|el colorado|la parva|valle nevado|portillo|lo herrera|lo espejo|cajon del maipo|caj[óo]n del maipo)$/i;
@@ -175,7 +261,44 @@ function soltarApodos(t = '') {
  * Nombres propios de persona: secuencias de palabras capitalizadas,
  * admitiendo conectores en minúscula ("Juan Pablo de la Fuente").
  */
+/**
+ * Títulos de obra que el buscador de nombres confunde con personas.
+ *
+ * "Million Dollar Baby" y "American Sniper" son dos mayúsculas seguidas,
+ * igual que "Clint Eastwood", y entraban al mapa como si fueran gente. En
+ * una nota sobre su muerte, eso daba la historia "Clint Eastwood y Million
+ * Dollar Baby", y encima gastaba dos expedientes de los veintiséis.
+ *
+ * Se reconocen por cómo las escriben los medios: entre asteriscos, que es
+ * lo que queda del cursiva al leer el HTML, o con el año entre paréntesis
+ * detrás. Las dos señales vienen del propio texto, así que no hace falta
+ * una lista de películas que habría que mantener para siempre.
+ */
+function titulosDeObra(texto = '') {
+  const fuera = new Set();
+  // 1. Entre asteriscos: lo que queda de la cursiva al leer el HTML.
+  for (const m of texto.matchAll(/\*([^*\n]{3,60})\*/g)) fuera.add(fold(m[1]));
+
+  // 2. Enumeradas detrás de una palabra que anuncia obras: "películas
+  //    premiadas como Sin perdón y Million Dollar Baby".
+  const OBRA = /\b(?:pel[íi]culas?|filmes?|cintas?|largometrajes?|series?|teleseries?|discos?|[áa]lbum(?:es)?|canci[óo]n(?:es)?|libros?|novelas?|obras?)\b[^.;:\n]{0,40}?\b(?:como|por|tales como|entre ellas|incluyen|destacan)\s+([^.;:\n]{3,90})/gi;
+  for (const m of texto.matchAll(OBRA)) {
+    for (const trozo of m[1].split(/\s*(?:,|\sy\s|\se\s)\s*/)) {
+      const t = trozo.trim();
+      if (/^[A-ZÁÉÍÓÚÑ]/.test(t)) fuera.add(fold(t.replace(/\s*\((?:19|20)\d\d\)\s*$/, '')));
+    }
+  }
+
+  // Deliberadamente NO se usa "Nombre (2005)" a secas como señal. Pilla
+  // "Million Dollar Baby (2005)", pero también borraría a una persona
+  // escrita como "Tonka Tomicic (1976)", y perder a alguien de verdad es
+  // peor que dejar colada una película. El guion con rango de años,
+  // "(1930-2026)", que es el de las esquelas, no entra en ninguna regla.
+  return fuera;
+}
+
 export function extractPeople(text = '', { min = 2 } = {}) {
+  const obras = titulosDeObra(text);
   const src = soltarApodos(clean(text));
   const counts = new Map();
   // Sin "y" entre partes: "Marcelo y Camila" son dos personas, no una.
@@ -203,6 +326,7 @@ export function extractPeople(text = '', { min = 2 } = {}) {
     if (raw.split(/\s+/).some((w) => ENCABEZADOS.test(w))) continue;
     if (MEDIOS.test(fold(raw))) continue;          // el nombre del medio no es protagonista
     if (FALSOS_NOMBRES.test(fold(raw))) continue;
+    if (obras.has(fold(raw))) continue;          // es una película, un disco o un libro
     if (capital.length > 3) continue;                    // nadie se llama con cuatro apellidos aquí
     // Descarta títulos de programas ya catalogados.
     if (PROGRAMAS.some((p) => p.rx.test(raw)) || CANALES.some((c) => c.rx.test(raw))) continue;
@@ -284,7 +408,7 @@ function matchCatalog(text, catalog, type) {
   const out = [];
   for (const entry of catalog) {
     const m = text.match(entry.rx);
-    if (m) out.push({ name: entry.name, id: entry.id, type, tipo: entry.tipo, count: (text.match(new RegExp(entry.rx.source, 'gi')) || []).length });
+    if (m) out.push({ name: entry.name, id: entry.id, type, tipo: entry.tipo, generica: entry.generica || false, count: (text.match(new RegExp(entry.rx.source, 'gi')) || []).length });
   }
   return out.sort((a, b) => b.count - a.count);
 }
@@ -387,6 +511,7 @@ export function extractEntities(item = {}) {
     canales: matchCatalog(text, CANALES, 'canal'),
     programas: matchCatalog(text, PROGRAMAS, 'programa'),
     instituciones: matchCatalog(text, INSTITUCIONES, 'institucion'),
+    empresas: extractEmpresas(text),
     figures: extractFigures(text),
     ...extractHandles(text),
   };

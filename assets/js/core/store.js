@@ -243,11 +243,18 @@ export function expedientesDe(cluster, item = null) {
   if (nombreProt) nombres.add(clave(nombreProt));
   for (const p of item?.brief?.entities?.people || []) nombres.add(clave(p.name));
   for (const o of item?.brief?.entities?.instituciones || []) nombres.add(clave(o.name));
+  for (const o of item?.brief?.entities?.empresas || []) nombres.add(clave(o.name));
+
+  const empresas = new Set((item?.brief?.entities?.empresas || []).map((o) => clave(o.name)));
 
   const puntuar = (e) => {
     if (historia && e.historiaId === historia.id) return 3;
     const suyo = e.clave.replace(/^ent:/, '');
     if (nombreProt && suyo === clave(nombreProt)) return 2;
+    // Una empresa del caso va por delante de una persona secundaria: en una
+    // noticia de contaminación, el expediente que explica algo es el de la
+    // minera, no el del vecino que salió citado una vez.
+    if (empresas.has(suyo)) return 2;
     if (nombres.has(suyo)) return 1;
     return 0;
   };

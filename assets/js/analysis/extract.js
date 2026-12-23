@@ -110,6 +110,12 @@ export function buildBrief(item = {}, source = {}) {
   const centralSet = tokenSet(central);
   const keyPoints = [];
   for (const r of ranked) {
+    // Fuera la chatarra de la página. Al leer el HTML se cuelan la firma y
+    // los botones, y acababan dentro de un "Dato" del guion: «Nacional
+    // "Chile necesita soluciones": Ministro Mas se reúne… Por Javiera
+    // Rodríguez Compartir ¿Qué pasó?». Eso no es un dato, y además lee en
+    // voz alta el nombre de la periodista que firma.
+    if (CHATARRA_WEB.test(r.text)) continue;
     const set = tokenSet(r.text);
     // Fuera si repite la idea central, aunque sea un recorte de ella…
     if (jaccard(set, centralSet) >= 0.5 || containment(set, centralSet) >= 0.72) continue;
@@ -270,3 +276,11 @@ export function buildTimeline(brief, item) {
   return dedupeBy(events, (e) => `${e.when}|${e.label}`)
     .sort((a, b) => new Date(a.when) - new Date(b.when));
 }
+
+
+/**
+ * Restos de la interfaz del medio que sobreviven a la limpieza del HTML.
+ * Si una frase los contiene, no es una frase de la noticia: es el molde de
+ * la página que quedó pegado.
+ */
+const CHATARRA_WEB = /\b(?:Compartir|Comparte|Comp[áa]rtelo|S[íi]guenos|Suscr[íi]bete|Newsletter|Lee tambi[ée]n|Te puede interesar|Ver comentarios|Publicidad|Copiar enlace|WhatsApp Facebook|Facebook Twitter|Tambi[ée]n te puede)\b|\bPor\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]+\s+[A-ZÁÉÍÓÚÑ][\wáéíóúñ]*\s+(?:Compartir|Comparte|\d{1,2}\s+de)/;

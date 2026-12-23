@@ -92,6 +92,10 @@ export function agruparHechos(notas = [], obligatorias = [], tema = []) {
     }
     hechos.push({
       _t: t, _set: n.set,
+      // Una consulta por facetas trae sus propias palabras clave: las de
+      // "permisos" no sirven para juzgar un resultado de "sanciones".
+      _tema: n.tema && n.tema.length ? n.tema : tema,
+      faceta: n.faceta || null,
       fecha: n.fecha, año: n.año, titulo: n.titulo,
       medios: new Set([n.medio || '—']),
       notas: [{ titulo: n.titulo, medio: n.medio, url: n.url, fecha: n.fecha }],
@@ -110,7 +114,8 @@ export function agruparHechos(notas = [], obligatorias = [], tema = []) {
     // espera del partido entre Chile y Brasil": la nombra, pero no tiene
     // nada que ver, y colada en la línea de tiempo hace que el guion diga
     // que la historia del desalojo empieza en una foto de fútbol de 2015.
-    deltema: tema.some((t) => h._set.has(t)),
+    faceta: h.faceta,
+    deltema: (h._tema || tema).some((t) => h._set.has(t)),
   }));
 }
 
@@ -143,7 +148,23 @@ export function elegirHitos(hechos = [], max = 14) {
   }
 
   const elegidos = new Set();
+  // Un hueco por año, para que la historia no empiece ayer.
   for (const [, lista] of porAño) {
+    lista.sort((a, z) => z.cobertura - a.cobertura);
+    elegidos.add(lista[0]);
+  }
+  // Y un hueco por faceta, para que no se pierda ningún hilo. Ordenando
+  // solo por cobertura, el de "permisos" desaparecía entero: las sanciones
+  // las cubren más medios, y son justo las que no explican de dónde viene.
+  const porFaceta = new Map();
+  for (const h of base) {
+    if (!h.faceta) continue;
+    const l = porFaceta.get(h.faceta) || [];
+    l.push(h);
+    porFaceta.set(h.faceta, l);
+  }
+  for (const [, lista] of porFaceta) {
+    if (lista.some((h) => elegidos.has(h))) continue;
     lista.sort((a, z) => z.cobertura - a.cobertura);
     elegidos.add(lista[0]);
   }
@@ -237,6 +258,47 @@ export function temaDe(textos = [], excluir = []) {
     .map(([w]) => w);
 }
 
+/**
+ * Las cuatro preguntas que se le hacen a una empresa o a un organismo.
+ *
+ * A una persona se le pregunta por su asunto del día y basta. A una empresa
+ * no: lo que hay que saber es desde cuándo está, quién la autorizó, cuántas
+ * veces la han sancionado y quién respondió por ella cada vez. Eso no sale
+ * de los titulares de hoy, hay que preguntarlo aparte.
+ *
+ * Cada faceta lleva su propia lista de palabras, que sirve para dos cosas:
+ * construir la consulta y, después, decidir si un resultado es del tema. El
+ * buscador devuelve de todo, y sin esto el expediente de Codelco se llenaba
+ * de acuerdos comerciales y sellos de responsabilidad.
+ */
+export const FACETAS = [
+  {
+    id: 'llegada', etiqueta: 'Llegada y operación',
+    consulta: 'llegó a Chile OR inicio de operaciones OR adquirió OR fundada OR yacimiento',
+    tema: ['llego', 'llegada', 'operaciones', 'adquirio', 'compro', 'fundada', 'yacimiento', 'faena', 'planta', 'inauguro'],
+  },
+  {
+    id: 'permisos', etiqueta: 'Permisos',
+    consulta: 'permiso ambiental OR aprobación OR resolución OR tramitación OR rechazo',
+    tema: ['permiso', 'permisos', 'ambiental', 'aprobacion', 'aprobado', 'resolucion', 'tramitacion', 'rechazo', 'rechaza', 'calificacion'],
+  },
+  {
+    id: 'sanciones', etiqueta: 'Sanciones',
+    consulta: 'multa OR sanción OR cargos OR superintendencia OR demanda OR condena',
+    // "cargos" se queda en la consulta pero no en el tema: significa
+    // tanto una imputación como un puesto de trabajo, y colaba
+    // "Carabineros ofrece empleos: conoce los cargos" como si fuera una
+    // sanción. "Formulan cargos" sí es inequívoco.
+    tema: ['multa', 'multan', 'sancion', 'sanciona', 'sancionatorio', 'formula', 'formulan',
+      'superintendencia', 'demanda', 'demandan', 'condena', 'sumario', 'infraccion', 'incumplimiento'],
+  },
+  {
+    id: 'responsabilidad', etiqueta: 'Quién respondió',
+    consulta: 'ministro OR gobierno OR contraloría OR comisión investigadora OR renuncia',
+    tema: ['ministro', 'ministra', 'gobierno', 'contraloria', 'comision', 'investigadora', 'renuncia', 'renuncio', 'destituido', 'interpelacion', 'presidente'],
+  },
+];
+
 const claveDe = (s) => fold(s).replace(/[^a-z0-9ñ]+/g, '-').replace(/^-|-$/g, '');
 
 /**
@@ -263,6 +325,7 @@ export function planExpedientes({ clusters = [], items = [], historias = [] } = 
     e.titulos.push(...titulos);
     e.puntaje = Math.max(e.puntaje, cluster.score || 0);
     if (tipo !== 'persona') e.tipo = tipo;            // una institución manda sobre una persona homónima
+    if (bruto && typeof bruto === 'object' && bruto.generica) e.generica = true;
     gente.set(k, e);
   };
 
@@ -273,7 +336,9 @@ export function planExpedientes({ clusters = [], items = [], historias = [] } = 
       if (!e) continue;
       if (e.protagonist) anotar(e.protagonist, 'persona', c, titulos);
       for (const p of e.people || []) anotar(p.name, 'persona', c, titulos);
-      for (const o of e.instituciones || []) anotar(o.name, 'institucion', c, titulos);
+      // El objeto entero y no solo el nombre: trae la marca de genérica.
+      for (const o of e.instituciones || []) anotar(o, 'institucion', c, titulos);
+      for (const o of e.empresas || []) anotar(o, 'empresa', c, titulos);
     }
   }
 
@@ -305,19 +370,28 @@ export function planExpedientes({ clusters = [], items = [], historias = [] } = 
   //    (cuándo llegó, quién la autorizó) vale más y el nombre no cambia.
   for (const [k, e] of gente) {
     const nCasos = e.casos.size;
-    const umbral = e.tipo === 'persona' ? 3 : 2;
+    const umbral = e.tipo === 'persona' ? 3 : 1;
     if (nCasos < umbral && e.puntaje < 70) continue;
     const clave = `ent:${k}`;
     if (vistos.has(clave)) continue;
     vistos.add(clave);
     const tema = temaDe(e.titulos, [e.nombre]);
+    // Las genéricas quedan fuera: ver el comentario de INSTITUCIONES.
+    const esOrganizacion = (e.tipo === 'empresa' || e.tipo === 'institucion') && !e.generica;
     encargos.push({
-      clave, tipo: e.tipo === 'persona' ? 'persona' : 'tema',
+      clave, tipo: esOrganizacion ? 'organizacion' : 'persona',
       etiqueta: e.nombre,
       consulta: `"${e.nombre}" ${tema.join(' ')}`.trim(),
       obligatorias: [e.nombre],
       tema,
-      peso: nCasos * 5 + Math.round(e.puntaje / 10),
+      // A una organización se le pregunta además por su historia: desde
+      // cuándo opera, quién la autorizó, cuántas veces la han sancionado.
+      facetas: esOrganizacion
+        ? FACETAS.map((f) => ({ ...f, consulta: `"${e.nombre}" ${f.consulta}` }))
+        : null,
+      // Pesan más porque cada una abre cinco consultas en vez de dos: si
+      // entran, que sea por delante y no a medias.
+      peso: nCasos * 5 + Math.round(e.puntaje / 10) + (esOrganizacion ? 12 : 0),
     });
   }
 

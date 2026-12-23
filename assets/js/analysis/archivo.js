@@ -31,7 +31,7 @@ export function comprimirCaso(cluster, byId) {
   for (const it of items) {
     const e = it.brief?.entities || {};
     for (const p of e.people || []) gente.set(p.name, (gente.get(p.name) || 0) + (p.count || 1));
-    for (const [arr, tipo] of [[e.programas, 'programa'], [e.canales, 'canal'], [e.instituciones, 'institucion']]) {
+    for (const [arr, tipo] of [[e.programas, 'programa'], [e.canales, 'canal'], [e.instituciones, 'institucion'], [e.empresas, 'empresa']]) {
       for (const o of arr || []) otras.set(o.name, o.type || tipo);
     }
   }
@@ -136,6 +136,7 @@ export function revivir(registros = []) {
           programas: (r.otras || []).filter(([, t]) => t === 'programa').map(([name]) => ({ name, type: 'programa' })),
           canales: (r.otras || []).filter(([, t]) => t === 'canal').map(([name]) => ({ name, type: 'canal' })),
           instituciones: (r.otras || []).filter(([, t]) => t === 'institucion').map(([name]) => ({ name, type: 'institucion' })),
+          empresas: (r.otras || []).filter(([, t]) => t === 'empresa').map(([name]) => ({ name, type: 'empresa' })),
         },
       },
     });

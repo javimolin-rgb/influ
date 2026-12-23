@@ -743,3 +743,46 @@ con su fecha. Si no hay expediente, ese bloque no existe en vez de rellenarse
 con palabras. Y los avisos internos del Radar ("usa *habría*") ya no se leen
 en voz alta: se traducen a la duda real que hay detrás ("esto está como
 versión, no como hecho confirmado").
+
+## El expediente de una empresa o un organismo
+
+El trasfondo de una persona se arma preguntando por su asunto del día. El de
+una empresa no sirve así: lo que hay que saber es **desde cuándo está en
+Chile, quién le dio el permiso, cuántas veces la han sancionado y quién
+respondió por ella cada vez**. Eso no sale de los titulares de hoy, hay que
+preguntarlo aparte.
+
+Por eso, cuando en una noticia aparece una empresa o un organismo con nombre
+propio, se le hacen cuatro preguntas además de la del día, cada una con sus
+propias palabras clave:
+
+| Hilo | Qué busca |
+| --- | --- |
+| **Llegada y operación** | cuándo llegó, qué compró, qué faena abrió |
+| **Permisos** | permiso ambiental, aprobación, resolución, rechazo |
+| **Sanciones** | multa, cargos, superintendencia, demanda, sumario |
+| **Quién respondió** | ministro, gobierno, Contraloría, comisión investigadora, renuncia |
+
+Cada hilo tiene un color en la ficha del caso, y el guion largo muestra en
+pantalla de qué hilo es cada momento: *PERMISOS · febrero de 2017*,
+*SANCIONES · diciembre de 2024*. Al elegir los cuatro momentos que se cuentan,
+se toma **uno de cada hilo** y se ordenan como se entienden, no solo por
+fecha: sin el permiso de 2017 y el rechazo de 2022, la multa de 2025 parece
+que salió de la nada.
+
+Un ejemplo real, el de Anglo American tal como quedó armado:
+
+```
+2014  Llegada     detiene sus operaciones en Los Bronces tras disturbios
+2017  Permisos    advierte que abandonará El Soldado si no recibe el permiso
+2022  Permisos    la autoridad ambiental rechaza su megaproyecto
+2024  Sanciones   le formulan tres cargos graves por incumplimientos
+2025  Sanciones   la DGA le aplica una multa millonaria por extraer agua
+2026  —           Chile denuncia a sus ejecutivos por contaminar el Mapocho
+```
+
+**Qué no entra.** Las palabras que son un sustantivo común antes que una
+organización —*Fiscalía*, *Tribunales*, *Seremi de Salud*— quedan fuera de
+este trato. Preguntarle a "Fiscalía" desde cuándo opera no significa nada, y
+además traía expedientes de la Fiscalía de Morelos y la de Oaxaca, porque la
+palabra se usa igual en media América Latina.

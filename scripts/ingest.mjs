@@ -275,11 +275,20 @@ async function main() {
     const tanda = plan.slice(i, i + 4);
     const hechos = await Promise.all(tanda.map(async (enc) => {
       const notas = [];
-      for (const q of [enc.consulta, `${enc.consulta} before:${corte}`]) {
+      const pedir = async (q, faceta, tema) => {
         try {
           const { text } = await fetchText(urlBusqueda(q), { timeout: 20000, ttl: 6 * 3600e3 });
-          notas.push(...parseBusqueda(text));
+          notas.push(...parseBusqueda(text).map((n) => ({ ...n, faceta, tema })));
         } catch { fallos++; }
+      };
+      // Lo del día, y lo del día pero hacia atrás.
+      await pedir(enc.consulta, null, enc.tema);
+      await pedir(`${enc.consulta} before:${corte}`, null, enc.tema);
+      // Y, si es una empresa o un organismo, sus cuatro preguntas. Solo
+      // hacia atrás: lo reciente ya lo trajeron las dos de arriba, y cada
+      // consulta de más es medio segundo más de recolección.
+      for (const f of enc.facetas || []) {
+        await pedir(`${f.consulta} before:${corte}`, f.id, f.tema);
       }
       // El mismo enlace sale en las dos consultas cuando cae justo en el corte.
       const unicas = [...new Map(notas.map((n) => [n.url, n])).values()];
@@ -288,7 +297,8 @@ async function main() {
     expedientes.push(...hechos.filter(Boolean));
   }
   const conAños = expedientes.filter((e) => e.años.length > 1).length;
-  log(`contexto: ${expedientes.length} expedientes de ${plan.length} pedidos, ${conAños} con más de un año${fallos ? `, ${fallos} consultas fallidas` : ''}`);
+  const orgs = expedientes.filter((e) => e.tipo === 'organizacion').length;
+  log(`contexto: ${expedientes.length} expedientes de ${plan.length} pedidos (${orgs} de empresas u organismos), ${conAños} con más de un año${fallos ? `, ${fallos} consultas fallidas` : ''}`);
   await writeFile(resolve(DATA, 'contexto.json'),
     JSON.stringify({ generated: new Date().toISOString(), expedientes }), 'utf8');
 
@@ -336,6 +346,7 @@ function slimBrief(b) {
       canales: b.entities.canales,
       programas: b.entities.programas,
       instituciones: b.entities.instituciones,
+      empresas: b.entities.empresas,
       figures: b.entities.figures.slice(0, 6),
       handles: b.entities.handles.slice(0, 6),
       tags: b.entities.tags.slice(0, 6),

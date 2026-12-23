@@ -1509,3 +1509,15 @@ dialog.modal::backdrop { background: rgba(5,7,12,.7); backdrop-filter: blur(3px)
   .tras-it::before { left: calc(var(--s-3) * -1 + 1px); }
   .tras .btn { width: 100%; min-height: 44px; justify-content: center; }
 }
+
+/* De qué hilo es cada hito del trasfondo. */
+.tras-faceta {
+  padding: 1px 7px; border-radius: 99px; font-size: 10px;
+  font-weight: var(--fw-semi); letter-spacing: var(--track-wide);
+  text-transform: uppercase; background: var(--bg-3); color: var(--txt-2);
+}
+.tras-faceta.f-llegada        { color: var(--cyan);   background: color-mix(in srgb, var(--cyan) 14%, transparent); }
+.tras-faceta.f-permisos       { color: var(--lime);   background: color-mix(in srgb, var(--lime) 14%, transparent); }
+.tras-faceta.f-sanciones      { color: var(--coral);  background: color-mix(in srgb, var(--coral) 16%, transparent); }
+.tras-faceta.f-responsabilidad{ color: var(--amber);  background: color-mix(in srgb, var(--amber) 16%, transparent); }
+.tras-pie { flex-wrap: wrap; align-items: center; }

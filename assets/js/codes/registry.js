@@ -305,7 +305,7 @@ export const CODES = [
       // ── el trasfondo, que es lo que convierte una noticia en historia ──
       const exp = c.expediente;
       // Cuatro momentos como mucho: con más, el video deja de ser un video.
-      const momentos = repartir(exp?.hitos || [], 4);
+      const momentos = elegirMomentos(exp?.hitos || [], 4);
       if (momentos.length >= 2) {
         // El año lo marca el primer momento que se va a CONTAR, no el primero
         // del expediente: decía "esto viene de 2015" y luego empezaba en 2023.
@@ -315,10 +315,14 @@ export const CODES = [
           ? `Esto viene de ${primero}. Te lo ordeno.`
           : 'Esto no empezó hoy. Te lo ordeno.');
         for (const x of momentos) {
+          // En pantalla, además de la fecha, de qué hilo es: en una empresa
+          // "PERMISOS · 2017" y "SANCIONES · 2024" cuentan la historia solos,
+          // que es justo lo que se ve cuando te miran sin sonido.
+          const hilo = ETIQUETA_FACETA[x.faceta];
           beats.push({
             label: new Date(x.fecha).getUTCFullYear().toString(),
             text: pulir(aSegundos(`${mesAño(x.fecha)}: ${simplify(x.titulo)}`, 11)),
-            pantalla: mesAño(x.fecha),
+            pantalla: hilo ? `${hilo.toUpperCase()} · ${mesAño(x.fecha)}` : mesAño(x.fecha),
           });
         }
       }
@@ -613,4 +617,53 @@ function pulir(t = '') {
   x = x.replace(/([?!…])\s*\.+$/, '$1').replace(/\.{2,}$/, '…');
   if (!/[.?!…:]$/.test(x)) x += '.';
   return x.charAt(0).toUpperCase() + x.slice(1);
+}
+
+
+/** Nombre corto de cada hilo, para el texto en pantalla. */
+const ETIQUETA_FACETA = {
+  llegada: 'Desde cuándo',
+  permisos: 'Permisos',
+  sanciones: 'Sanciones',
+  responsabilidad: 'Quién respondió',
+};
+
+
+/** El orden en que se cuenta la historia de una empresa o un organismo. */
+const ORDEN_FACETAS = ['llegada', 'permisos', 'sanciones', 'responsabilidad'];
+
+/**
+ * Los cuatro momentos que se van a contar.
+ *
+ * Repartiéndolos solo por fecha salían dos de "desde cuándo" y ninguno de
+ * "permisos", que es el hilo que más explica: sin el permiso de 2017 y el
+ * rechazo de 2022, la multa de 2025 parece que salió de la nada. Cuando el
+ * expediente viene por hilos, se toma uno de cada uno y se cuentan en el
+ * orden en que se entienden: desde cuándo, quién lo autorizó, qué
+ * sanciones hubo y quién respondió.
+ */
+function elegirMomentos(hitos, n) {
+  const porFaceta = new Map();
+  for (const h of hitos) if (h.faceta) {
+    const l = porFaceta.get(h.faceta) || [];
+    l.push(h);
+    porFaceta.set(h.faceta, l);
+  }
+  if (porFaceta.size < 2) return repartir(hitos, n);
+
+  const elegidos = [];
+  for (const f of ORDEN_FACETAS) {
+    const l = porFaceta.get(f);
+    if (!l?.length) continue;
+    // De cada hilo, el que más medios cubrieron.
+    elegidos.push([...l].sort((a, z) => z.cobertura - a.cobertura)[0]);
+  }
+  // El último siempre es lo más reciente, aunque no tenga hilo: es el
+  // momento en el que estamos y con el que enlaza "lo que pasó hoy".
+  const ultimo = hitos[hitos.length - 1];
+  if (ultimo && !elegidos.includes(ultimo)) elegidos.push(ultimo);
+
+  return elegidos
+    .sort((a, z) => Date.parse(a.fecha) - Date.parse(z.fecha))
+    .slice(-n);
 }
