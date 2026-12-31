@@ -1,6 +1,6 @@
 {
-  "generated": "2026-12-30T22:31:45.197Z",
-  "tookMs": 26309,
+  "generated": "2026-12-31T03:07:08.859Z",
+  "tookMs": 22819,
   "ventanaH": 24,
   "tope": 220,
   "sources": [
@@ -11,8 +11,8 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.biobiochile.cl/static/google-news-sitemap.xml",
-      "newest": "2026-12-30T22:29:56.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T02:51:40.000Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -22,8 +22,8 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.lacuarta.com/arc/outboundfeeds/news-sitemap/?outputType=xml",
-      "newest": "2026-12-30T22:02:47.232Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T01:07:28.598Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -33,8 +33,8 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.pagina7.cl/_files/sitemaps/sitemap_news.xml",
-      "newest": "2026-12-30T22:14:18.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T02:55:58.000Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -44,8 +44,8 @@
       "count": 60,
       "format": "sitemap",
       "endpoint": "https://www.meganoticias.cl/sitemaps/sitemap-news.xml",
-      "newest": "2026-12-30T22:10:00.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T02:45:00.000Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -56,29 +56,29 @@
       "format": "rss",
       "endpoint": "https://www.fmdos.cl/feed/",
       "newest": "2026-12-30T21:54:54.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
       "id": "elfiltrador",
       "name": "El Filtrador",
       "ok": true,
-      "count": 8,
+      "count": 6,
       "format": "sitemap",
       "endpoint": "https://elfiltrador.com/sitemap_index.xml",
-      "newest": "2026-12-30T21:06:34.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T01:23:42.000Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
       "id": "tecache",
       "name": "Te Caché",
       "ok": true,
-      "count": 9,
+      "count": 8,
       "format": "rss",
       "endpoint": "https://tecache.cl/feed/",
-      "newest": "2026-12-30T19:42:37.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T01:16:54.000Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -88,8 +88,8 @@
       "count": 11,
       "format": "rss",
       "endpoint": "https://www.fotech.cl/feed/",
-      "newest": "2026-12-30T21:12:35.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T00:41:19.000Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -99,8 +99,8 @@
       "count": 5,
       "format": "rss",
       "endpoint": "https://copuchando.cl/feed/",
-      "newest": "2026-12-30T21:45:19.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "newest": "2026-12-31T00:55:18.000Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -112,7 +112,7 @@
       "endpoint": "https://www.malditafarandula.cl/feed/",
       "newest": null,
       "lastOk": null,
-      "fallosSeguidos": 62
+      "fallosSeguidos": 63
     },
     {
       "id": "fastcheck",
@@ -122,7 +122,7 @@
       "format": "rss",
       "endpoint": "https://www.fastcheck.cl/feed/",
       "newest": "2026-12-30T22:30:00.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -133,7 +133,7 @@
       "format": "rss",
       "endpoint": "https://malaespina.cl/feed/",
       "newest": "2026-12-30T20:40:22.000Z",
-      "lastOk": "2026-12-30T22:31:45.197Z",
+      "lastOk": "2026-12-31T03:07:08.859Z",
       "fallosSeguidos": 0
     },
     {
@@ -144,7 +144,7 @@
       "disabled": true,
       "error": "No publica RSS ni news-sitemap: su sitemap solo tiene archivos mensuales comprimidos, inservibles para último minuto. Queda como enlace manual.",
       "lastOk": null,
-      "fallosSeguidos": 62
+      "fallosSeguidos": 63
     },
     {
       "id": "lacvc",
@@ -154,7 +154,7 @@
       "disabled": true,
       "error": "El dominio lacvc.cl no resuelve DNS desde el verificador. Si conoces el dominio correcto, cámbialo en data/sources.json y actívala.",
       "lastOk": null,
-      "fallosSeguidos": 62
+      "fallosSeguidos": 63
     }
   ]
 }
